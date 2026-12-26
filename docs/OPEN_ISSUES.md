@@ -107,10 +107,12 @@ RAM/disk, and no physical OVIS-1 hardware. See `README.md` for what *is* verifie
 
 ## 4. Software/tracking/calibration (host-tested only)
 
-- [ ] Host Python tests cover protocol/controller/tracking/calibration/sim/dashboard logic in
-      simulation; no webcam/browser/mediapipe/world tests were run on hardware. Optional packages
-      (mediapipe/OpenCV/pytest/PySide6 etc.) were absent on the build host. See `software/README.md`
-      for optional installs and headless simulation commands.
+- [ ] Host Python tests and the `ovis.showcase` deterministic safety/fire/walking simulation
+      cover protocol/controller/tracking/calibration/sim/dashboard logic in simulation (15/15
+      showcase checks; see `docs/SIMULATION.md`); no webcam/browser/mediapipe/world tests were
+      run on hardware. Optional packages (mediapipe/OpenCV/pytest/PySide6 etc.) were absent on
+      the build host. See `software/README.md` for optional installs and headless simulation
+      commands.
 - [ ] Physical camera FOV/vignette through right slit, camera-to-blaster pan/tilt offsets, PD
       gains/deadband/rate limits, target hold/scan and firing accuracy are **UNRUN**. Record measured
       FOV/offsets with `ovis.calibrate` before tracking; do not trust placeholder 62°/48° FOV or
@@ -167,9 +169,12 @@ RAM/disk, and no physical OVIS-1 hardware. See `README.md` for what *is* verifie
   booleans true; 24 STLs watertight/winding/bed fit; 24 per-part STEP + 4 assembly STEPs; pan ±80°
   and tilt −10/0/+20° sweeps; stationary/walking/rig clearances; COM/support/disc margins; guide
   rod engagement; disc stroke/world heights; wing open width; ballast mass 200.6 g CAD.
-- **Host software:** stdlib unit tests for protocol framing/CRC/token/seq/forbidden keys,
-  controller safety/fire/heartbeat/E-stop/ARM/walking, tracking/calibration/dashboard/simulation
-  logic (exact command/result in `README.md` / `software/README.md`; rerun to confirm). This does
-  **not** prove firmware/network/physical behavior.
+- **Host software:** stdlib unit tests (94 tests) for protocol framing/CRC/token/seq/forbidden
+  keys, controller safety/fire/heartbeat/E-stop/ARM/walking, tracking/calibration/dashboard/
+  simulation logic, plus `ovis.showcase` (15/15 deterministic host simulation checks; 1 simulated
+  physical-FIRE shot, 3 model walking steps, 0 telemetry errors; `docs/SIMULATION.md` /
+  `docs/simulation_report.json`). Exact test command/result is in `README.md` /
+  `software/README.md`; rerun to confirm. This does **not** prove firmware/network/physical
+  behavior.
 - **Docs/artifacts:** wiring table/schematic vector PDF+SVG, power budget estimation, gallery
   renders from actual CAD/STL, BOM cap arithmetic, uncompiled firmware source with bench checklist.

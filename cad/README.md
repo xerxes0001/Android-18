@@ -26,7 +26,7 @@ subsystem + rough walking test rig), with automated BRep/STL/sweep/clearance/bal
 ## Commands
 
 ```bash
-cd /root/projects/ovis-sentry
+cd ovis-sentry   # repository root
 # Full CAD export + checks (several minutes; ~389 s recorded on the build phone host):
 PYTHONPATH=cad python3 cad/build.py
 

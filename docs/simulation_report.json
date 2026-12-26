@@ -1,0 +1,772 @@
+{
+  "arm_cycle": {
+    "armed": true,
+    "link_fresh": true,
+    "mode": "manual",
+    "state": "ARMED",
+    "t_ms": 150
+  },
+  "boot": {
+    "armed": false,
+    "freeze_aim": true,
+    "heartbeat_fault": true,
+    "link_fresh": false,
+    "shots_fired": 0,
+    "state": "DISARMED",
+    "t_ms": 0,
+    "trigger_pulled": false
+  },
+  "checks": [
+    {
+      "detail": "high ARM + held FIRE at boot with no heartbeat stays DISARMED and frozen",
+      "name": "boot_disarmed_with_arm_fire_held_no_link",
+      "passed": true
+    },
+    {
+      "detail": "ARM off->on with fresh heartbeat reaches ARMED; boot-high was not an edge",
+      "name": "arm_requires_fresh_link_off_on_cycle",
+      "passed": true
+    },
+    {
+      "detail": "top-level fire and nested trigger frames raise ForbiddenKeyError; seq/state unchanged",
+      "name": "network_forbidden_keys_rejected_no_state_change",
+      "passed": true
+    },
+    {
+      "detail": "debounced physical press starts exactly one 250 ms pull; holding does not repeat",
+      "name": "physical_fire_one_press_one_250ms_pull",
+      "passed": true
+    },
+    {
+      "detail": "disc_down -> swing_air -> disc_up -> push -> idle in 1400 ms; 2 front hips staggered",
+      "name": "forward_step_phases_and_cycle",
+      "passed": true
+    },
+    {
+      "detail": "pan=15/tilt=5/flaps=open applied while walking; legs are not paused",
+      "name": "aim_update_accepted_during_manual_walk",
+      "passed": true
+    },
+    {
+      "detail": "all three hips at +35 deg, staggered 0/100/200 ms; 1600 ms reference cycle",
+      "name": "turn_left_step_phases_and_cycle",
+      "passed": true
+    },
+    {
+      "detail": "heartbeat loss (>300 ms) in swing_air freezes hips, holds disc down, disarms",
+      "name": "heartbeat_loss_mid_step_settles_on_disc",
+      "passed": true
+    },
+    {
+      "detail": "fresh heartbeat alone does not re-arm or consume the stale walking state",
+      "name": "heartbeat_return_does_not_auto_rearm_or_walk",
+      "passed": true
+    },
+    {
+      "detail": "ARM off->on + fresh heartbeat then explicit request: recover_home -> recover_up -> idle, no new step",
+      "name": "link_loss_requires_arm_cycle_and_manual_recovery",
+      "passed": true
+    },
+    {
+      "detail": "after recovery a new edge walks exactly one step (partial step was never counted)",
+      "name": "fresh_request_after_recovery_walks_one_step",
+      "passed": true
+    },
+    {
+      "detail": "E-stop latches ESTOP + settles on disc; release alone stays DISARMED until ARM cycle",
+      "name": "estop_mid_step_latches_settles_and_requires_cycle",
+      "passed": true
+    },
+    {
+      "detail": "synthetic-person tracking -> framed commands -> fake controller telemetry at 20 Hz",
+      "name": "tracking_sim_fake_link_end_to_end",
+      "passed": true
+    },
+    {
+      "detail": "679/679 scenario ticks produced valid CRC-framed telemetry",
+      "name": "all_telemetry_frames_parsed",
+      "passed": true
+    },
+    {
+      "detail": "final state ARMED/idle after 1 simulated shot and 3 completed steps",
+      "name": "final_scenario_state",
+      "passed": true
+    }
+  ],
+  "checks_passed": 15,
+  "checks_total": 15,
+  "events": [
+    {
+      "event": "state",
+      "from": null,
+      "t_ms": 0,
+      "to": "DISARMED"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 0,
+      "t_ms": 0,
+      "to": "idle"
+    },
+    {
+      "event": "state",
+      "from": "DISARMED",
+      "t_ms": 150,
+      "to": "ARMED"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 0,
+      "t_ms": 530,
+      "to": "disc_down"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 0,
+      "t_ms": 780,
+      "to": "swing_air"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 0,
+      "t_ms": 1230,
+      "to": "disc_up"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 0,
+      "t_ms": 1480,
+      "to": "push"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 1,
+      "t_ms": 1930,
+      "to": "idle"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 1,
+      "t_ms": 1940,
+      "to": "disc_down"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 1,
+      "t_ms": 2190,
+      "to": "swing_air"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 1,
+      "t_ms": 2740,
+      "to": "disc_up"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 1,
+      "t_ms": 2990,
+      "to": "push"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 2,
+      "t_ms": 3540,
+      "to": "idle"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 2,
+      "t_ms": 3550,
+      "to": "disc_down"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 2,
+      "t_ms": 3800,
+      "to": "swing_air"
+    },
+    {
+      "event": "state",
+      "from": "ARMED",
+      "t_ms": 4150,
+      "to": "DISARMED"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 2,
+      "t_ms": 4150,
+      "to": "settled"
+    },
+    {
+      "event": "state",
+      "from": "DISARMED",
+      "t_ms": 4190,
+      "to": "ARMED"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 2,
+      "t_ms": 4200,
+      "to": "recover_home"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 2,
+      "t_ms": 4750,
+      "to": "recover_up"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 2,
+      "t_ms": 5000,
+      "to": "idle"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 2,
+      "t_ms": 5010,
+      "to": "disc_down"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 2,
+      "t_ms": 5260,
+      "to": "swing_air"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 2,
+      "t_ms": 5710,
+      "to": "disc_up"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 2,
+      "t_ms": 5960,
+      "to": "push"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 3,
+      "t_ms": 6410,
+      "to": "idle"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 3,
+      "t_ms": 6420,
+      "to": "disc_down"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 3,
+      "t_ms": 6670,
+      "to": "swing_air"
+    },
+    {
+      "event": "state",
+      "from": "ARMED",
+      "t_ms": 6680,
+      "to": "ESTOP"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 3,
+      "t_ms": 6680,
+      "to": "settled"
+    },
+    {
+      "event": "state",
+      "from": "ESTOP",
+      "t_ms": 6690,
+      "to": "DISARMED"
+    },
+    {
+      "event": "state",
+      "from": "DISARMED",
+      "t_ms": 6710,
+      "to": "ARMED"
+    },
+    {
+      "disc_down": true,
+      "event": "walk_state",
+      "steps": 3,
+      "t_ms": 6720,
+      "to": "recover_home"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 3,
+      "t_ms": 7270,
+      "to": "recover_up"
+    },
+    {
+      "disc_down": false,
+      "event": "walk_state",
+      "steps": 3,
+      "t_ms": 7520,
+      "to": "idle"
+    }
+  ],
+  "failed_checks": [],
+  "network_guard": {
+    "nested_error": "forbidden key 'trigger' at command.pan.inner (command JSON must never carry arm/fire/trigger/shoot)",
+    "next_valid_command_accepted": true,
+    "receiver_rejected": 2,
+    "rejected_commands": 2,
+    "state_after": [
+      "ARMED",
+      true,
+      0
+    ],
+    "state_before": [
+      "ARMED",
+      true,
+      0
+    ],
+    "t_ms": 160,
+    "top_level_error": "forbidden key 'fire' at command (command JSON must never carry arm/fire/trigger/shoot)"
+  },
+  "passed": true,
+  "physical_fire": {
+    "debounced_edge_t_ms": 230,
+    "fire_released_t_ms": 520,
+    "held_samples": [
+      {
+        "shots_fired": 1,
+        "t_ms": 280,
+        "trigger_pulled": true,
+        "trigger_remaining_ms": 200
+      },
+      {
+        "shots_fired": 1,
+        "t_ms": 330,
+        "trigger_pulled": true,
+        "trigger_remaining_ms": 150
+      },
+      {
+        "shots_fired": 1,
+        "t_ms": 380,
+        "trigger_pulled": true,
+        "trigger_remaining_ms": 100
+      },
+      {
+        "shots_fired": 1,
+        "t_ms": 430,
+        "trigger_pulled": true,
+        "trigger_remaining_ms": 50
+      },
+      {
+        "shots_fired": 1,
+        "t_ms": 480,
+        "trigger_pulled": false,
+        "trigger_remaining_ms": 0
+      }
+    ],
+    "hold_did_not_repeat": true,
+    "initial_trigger_remaining_ms": 250,
+    "raw_press_t_ms": 200,
+    "shots_after_press": 1,
+    "trigger_pull_ms": 250,
+    "trigger_started": true
+  },
+  "reference_constants": {
+    "fire_debounce_ms": 30,
+    "fire_pull_ms": 250,
+    "heartbeat_timeout_ms": 300,
+    "walk_disc_ms": 250,
+    "walk_hip_deg": 35.0,
+    "walk_hip_move_ms": 350,
+    "walk_stagger_ms": 100,
+    "walk_turn_deg": 35.0
+  },
+  "schema": "ovis-showcase-v1",
+  "scope": "Python reference protocol/safety/walking model only; host simulation with a fake robot link. Not compiled firmware and not physical hardware.",
+  "simulation_counters": {
+    "accepted_commands": 677,
+    "rejected_forbidden_commands": 2,
+    "shots_fired": 1,
+    "simulated_time_ms": 7520,
+    "telemetry_errors": 0,
+    "telemetry_parsed": 679,
+    "ticks": 679,
+    "walk_steps_completed": 3
+  },
+  "title": "OVIS-1 deterministic full host simulation",
+  "tracking_simulation": {
+    "commands_sent": 100,
+    "events": [
+      "t=0ms deploy",
+      "t=0ms target_found",
+      "t=400ms state DISARMED->ARMED"
+    ],
+    "final_pan_deg": 66.038,
+    "final_state": "ARMED",
+    "final_tilt_deg": 0.144,
+    "frames": 100,
+    "link": "fake",
+    "rejected_commands": 0,
+    "shots": 1,
+    "source": "synthetic",
+    "telemetry_errors": 0,
+    "telemetry_received": 100,
+    "tracking_states": {
+      "TRACK": 100
+    }
+  },
+  "walking": {
+    "estop": {
+      "mid_step": {
+        "state": "ARMED",
+        "steps": 3,
+        "t_ms": 6670,
+        "walk_state": "swing_air"
+      },
+      "pressed": {
+        "armed": false,
+        "estop_latched": true,
+        "estop_pressed": true,
+        "freeze_aim": true,
+        "state": "ESTOP",
+        "steps": 3,
+        "t_ms": 6680,
+        "trigger_pulled": false,
+        "walk_disc_down": true,
+        "walk_moving_hips": [],
+        "walk_state": "settled"
+      },
+      "rearmed": {
+        "armed": true,
+        "estop_latched": false,
+        "state": "ARMED",
+        "steps": 3,
+        "t_ms": 6710,
+        "walk_state": "settled"
+      },
+      "recovery": {
+        "cycle_ms": 810,
+        "disc_down_final": false,
+        "phase_order": [
+          "recover_home",
+          "recover_up",
+          "idle"
+        ],
+        "phases": [
+          {
+            "state": "recover_home",
+            "t_rel_ms": 10
+          },
+          {
+            "state": "recover_up",
+            "t_rel_ms": 560
+          },
+          {
+            "state": "idle",
+            "t_rel_ms": 810
+          }
+        ],
+        "steps_after": 3,
+        "steps_before": 3
+      },
+      "released": {
+        "armed": false,
+        "estop_latched": true,
+        "state": "DISARMED",
+        "steps": 3,
+        "t_ms": 6690,
+        "walk_state": "settled"
+      }
+    },
+    "final": {
+      "armed": true,
+      "pan_target": 15.0,
+      "shots_fired": 1,
+      "state": "ARMED",
+      "tilt_target": 5.0,
+      "walk_state": "idle",
+      "walk_step_count": 3
+    },
+    "forward": {
+      "aim_applied_during_walk": true,
+      "aim_applied_rel_ms": 260,
+      "aim_update": [
+        15.0,
+        5.0
+      ],
+      "cycle_ms": 1400,
+      "direction": "forward",
+      "flaps_after": "open",
+      "moving_hips_seen": [
+        "front_left",
+        "front_right"
+      ],
+      "pan_after": 15.0,
+      "phase_order": [
+        "disc_down",
+        "swing_air",
+        "disc_up",
+        "push",
+        "idle"
+      ],
+      "phases": [
+        {
+          "disc_down": true,
+          "duration_ms": 250,
+          "state": "disc_down",
+          "steps": 0,
+          "t_rel_ms": 0
+        },
+        {
+          "disc_down": true,
+          "duration_ms": 450,
+          "state": "swing_air",
+          "steps": 0,
+          "t_rel_ms": 250
+        },
+        {
+          "disc_down": false,
+          "duration_ms": 250,
+          "state": "disc_up",
+          "steps": 0,
+          "t_rel_ms": 700
+        },
+        {
+          "disc_down": false,
+          "duration_ms": 450,
+          "state": "push",
+          "steps": 0,
+          "t_rel_ms": 950
+        },
+        {
+          "disc_down": false,
+          "duration_ms": 0,
+          "state": "idle",
+          "steps": 1,
+          "t_rel_ms": 1400
+        }
+      ],
+      "steps_after": 1,
+      "steps_before": 0,
+      "tilt_after": 5.0
+    },
+    "heartbeat_loss": {
+      "after_heartbeat_return": {
+        "armed": false,
+        "link_fresh": true,
+        "state": "DISARMED",
+        "steps": 2,
+        "t_ms": 4160,
+        "walk_state": "settled"
+      },
+      "after_loss": {
+        "armed": false,
+        "freeze_aim": true,
+        "heartbeat_fault": true,
+        "hip_targets": {
+          "front_left": 35.0,
+          "front_right": -35.0,
+          "rear": 0.0
+        },
+        "link_fresh": false,
+        "state": "DISARMED",
+        "steps": 2,
+        "t_ms": 4150,
+        "trigger_pulled": false,
+        "walk_disc_down": true,
+        "walk_moving_hips": [],
+        "walk_state": "settled"
+      },
+      "fresh_step": {
+        "aim_applied_during_walk": false,
+        "aim_applied_rel_ms": null,
+        "aim_update": null,
+        "cycle_ms": 1400,
+        "direction": "forward",
+        "moving_hips_seen": [
+          "front_left",
+          "front_right"
+        ],
+        "phase_order": [
+          "disc_down",
+          "swing_air",
+          "disc_up",
+          "push",
+          "idle"
+        ],
+        "phases": [
+          {
+            "disc_down": true,
+            "duration_ms": 250,
+            "state": "disc_down",
+            "steps": 2,
+            "t_rel_ms": 0
+          },
+          {
+            "disc_down": true,
+            "duration_ms": 450,
+            "state": "swing_air",
+            "steps": 2,
+            "t_rel_ms": 250
+          },
+          {
+            "disc_down": false,
+            "duration_ms": 250,
+            "state": "disc_up",
+            "steps": 2,
+            "t_rel_ms": 700
+          },
+          {
+            "disc_down": false,
+            "duration_ms": 450,
+            "state": "push",
+            "steps": 2,
+            "t_rel_ms": 950
+          },
+          {
+            "disc_down": false,
+            "duration_ms": 0,
+            "state": "idle",
+            "steps": 3,
+            "t_rel_ms": 1400
+          }
+        ],
+        "steps_after": 3,
+        "steps_before": 2
+      },
+      "mid_swing": {
+        "armed": true,
+        "hip_targets": {
+          "front_left": 35.0,
+          "front_right": -35.0,
+          "rear": 0.0
+        },
+        "state": "ARMED",
+        "steps": 2,
+        "t_ms": 3800,
+        "walk_disc_down": true,
+        "walk_kind": "back",
+        "walk_state": "swing_air"
+      },
+      "rearmed": {
+        "armed": true,
+        "state": "ARMED",
+        "steps": 2,
+        "t_ms": 4190,
+        "walk_disc_down": true,
+        "walk_state": "settled"
+      },
+      "recovery": {
+        "cycle_ms": 810,
+        "disc_down_final": false,
+        "phase_order": [
+          "recover_home",
+          "recover_up",
+          "idle"
+        ],
+        "phases": [
+          {
+            "state": "recover_home",
+            "t_rel_ms": 10
+          },
+          {
+            "state": "recover_up",
+            "t_rel_ms": 560
+          },
+          {
+            "state": "idle",
+            "t_rel_ms": 810
+          }
+        ],
+        "steps_after": 2,
+        "steps_before": 2
+      }
+    },
+    "turn_left": {
+      "aim_applied_during_walk": false,
+      "aim_applied_rel_ms": null,
+      "aim_update": null,
+      "cycle_ms": 1600,
+      "direction": "turn_left",
+      "moving_hips_seen": [
+        "front_left",
+        "front_right",
+        "rear"
+      ],
+      "pan_after": 15.0,
+      "phase_order": [
+        "disc_down",
+        "swing_air",
+        "disc_up",
+        "push",
+        "idle"
+      ],
+      "phases": [
+        {
+          "disc_down": true,
+          "duration_ms": 250,
+          "state": "disc_down",
+          "steps": 1,
+          "t_rel_ms": 0
+        },
+        {
+          "disc_down": true,
+          "duration_ms": 550,
+          "state": "swing_air",
+          "steps": 1,
+          "t_rel_ms": 250
+        },
+        {
+          "disc_down": false,
+          "duration_ms": 250,
+          "state": "disc_up",
+          "steps": 1,
+          "t_rel_ms": 800
+        },
+        {
+          "disc_down": false,
+          "duration_ms": 550,
+          "state": "push",
+          "steps": 1,
+          "t_rel_ms": 1050
+        },
+        {
+          "disc_down": false,
+          "duration_ms": 0,
+          "state": "idle",
+          "steps": 2,
+          "t_rel_ms": 1600
+        }
+      ],
+      "steps_after": 2,
+      "steps_before": 1,
+      "tilt_after": 5.0
+    }
+  }
+}

@@ -17,7 +17,30 @@ cd software
 PYTHONPATH=. python3 -m unittest discover -s tests -v
 ```
 
-## Headless simulation
+## Full deterministic showcase simulation
+
+```bash
+cd software
+PYTHONPATH=. python3 -m ovis.showcase
+```
+
+This runs the reference safety/fire/walking model through boot-disarmed,
+physical ARM off→on, forbidden network keys, one 250 ms physical FIRE pull,
+forward/turn steps, heartbeat-loss settle, E-stop latch and recovery, plus a
+short synthetic-person tracking run. It is deterministic, standard-library
+only, and prints a JSON report (passes **15/15** host simulation checks). The
+committed report is `docs/SIMULATION.md` with raw JSON in
+`docs/simulation_report.json`; regenerate both from the repo root with:
+
+```bash
+PYTHONPATH=software python3 -m ovis.showcase \
+  --json-out docs/simulation_report.json --markdown-out docs/SIMULATION.md
+```
+
+Host simulation only — it does **not** compile/flash firmware or verify real
+servos, sensors, radio, camera, current, thermal or walking behaviour.
+
+## Headless tracking simulation
 
 ```bash
 cd software
@@ -29,7 +52,8 @@ into a fake robot link that uses the same protocol receiver and
 `ControllerModel` as the reference firmware. Network commands can only change
 mode/aim/flaps/manual walking request; they can never arm or fire. Use
 `--demo-physical-fire` only when you deliberately want to script the fake
-**physical** FIRE input for a demo.
+**physical** FIRE input for a demo (e.g. `--headless --seconds 10
+--demo-physical-fire`).
 
 ## Dashboard
 
@@ -52,6 +76,8 @@ hardware inputs only.
   `WalkSequencer` (manual-only, edge-triggered).
 - `ovis/sim.py` — fake robot link, UDP link, synthetic/webcam simulation and
   CLI.
+- `ovis/showcase.py` — deterministic full safety/fire/walking/recovery
+  simulation and Markdown/JSON report generator (`python3 -m ovis.showcase`).
 - `ovis/dashboard.py` — local web UI + telemetry simulator.
 - `ovis/detector.py`, `ovis/tracking.py` — optional person detection / tracking.
 - `ovis/calibration.py`, `ovis/calibrate.py` — camera FOV and camera-to-blaster aim-offset calibration helpers (not servo pulse calibration; see `docs/CALIBRATION.md`).
@@ -59,8 +85,9 @@ hardware inputs only.
 - `ovis/sounds.py`, `tools/generate_audio.py`, `audio/*.wav` — small generated
   UI cue sounds (no stock audio).
 - `tests/` — stdlib `unittest` suite covering protocol, safety, walking,
-  tracking, calibration/logger and dashboard/simulator integration (92 tests in ~0.2 s on the
-  build host: `PYTHONPATH=software python3 -m unittest discover -s software/tests -v` from repo root).
+  tracking, calibration/logger, showcase and dashboard/simulator integration
+  (94 tests in ~0.6 s on the build host:
+  `PYTHONPATH=software python3 -m unittest discover -s software/tests -v` from repo root).
 
 ## Walking telemetry aliases
 

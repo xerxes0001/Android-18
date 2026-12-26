@@ -23,7 +23,7 @@ dummy weight) are drawn in contrasting colours; white/black shell+pods are print
 ## Regenerating
 
 ```bash
-cd /root/projects/ovis-sentry
+cd ovis-sentry   # repository root
 PYTHONPATH=cad:tools python3 cad/gallery.py
 ```
 

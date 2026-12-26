@@ -7,7 +7,8 @@ gives 15 likely judge questions with answer points. A one-page problem statement
 
 > **Be honest at the table.** This repository was produced without a physical build, printer,
 > PlatformIO toolchain or test range. The CAD/source checks (`cad/verification.json`,
-> `PASS_CAD_SOURCE_VERIFIED`, 0 failures) and host Python tests (92 tests, ~0.2 s) are real run
+> `PASS_CAD_SOURCE_VERIFIED`, 0 failures), host Python tests (94 tests, ~0.6 s) and the
+> deterministic host showcase (`ovis.showcase`, 15/15 checks; `docs/SIMULATION.md`) are real run
 > outputs; the firmware source is **uncompiled/unflashed** and no hardware interlock, firing,
 > current or walking test has been run. Say "simulated", "source/CAD-verified" or "unrun" when
 > that is what was done. Prices/links are unverified planning caps, not quotes.

@@ -1,10 +1,33 @@
 # OVIS-1 — compact sentry pod (stationary + Phase-2 walking CAD/source build)
 
-OVIS-1 is an original compact exhibit turret for YantraUtsav '27, inspired by the supplied
-reference photo of a white egg-shaped pod with twin vertical eye slits, side shield wings and
-three legs. **Compact 300 mm baseline first**, with an integrated **Phase-2 walking/waist-turn
-subsystem**. Face adaptation: right slit = OV2640/OV5640 camera, left slit = WS2812 ring; side
-shield wings on vertical hinges; removable front petal apron; three printed PETG legs.
+**Start here:** OVIS-1 is an original compact exhibit sentry turret for YantraUtsav '27,
+inspired by the supplied reference photo of a white egg-shaped pod with twin vertical eye slits,
+side shield wings and three legs. **The compact ~300 mm stationary baseline comes first**, with
+an integrated **Phase-2 walking/waist-turn subsystem** in the same package. Face adaptation:
+right slit = OV2640/OV5640 camera, left slit = WS2812 ring; side shield wings on vertical hinges;
+removable front petal apron; three printed PETG legs.
+
+**What is in this repository:** a complete engineering package for the design — parametric CAD
+with printable STL/STEP exports and rendered gallery views, wiring/power/safety/BOM/assembly
+docs, ESP32-S3 firmware **source** (uncompiled), and a standard-library Python reference
+implementation of the wire protocol, safety/fire controller, walking sequencer, tracking helper
+and demo simulator.
+
+**Try it without hardware (host simulation, standard library only):**
+
+```bash
+cd software
+PYTHONPATH=. python3 -m ovis.showcase
+```
+
+This deterministic showcase runs the Python reference model through boot-disarmed, physical
+ARM/FIRE, forbidden network keys, forward/turn walking, heartbeat-loss settle, E-stop latch and
+recovery, and prints a JSON report. It passes **15/15 host simulation checks**; the committed
+output is [`docs/SIMULATION.md`](docs/SIMULATION.md) and
+[`docs/simulation_report.json`](docs/simulation_report.json). It is a **host simulation only**,
+not firmware or hardware proof. See
+[`Quick start`](#quick-start-host-python-only) for the tests, tracking simulator, dashboard and
+calibration tool.
 
 > **No Valve/Aperture assets, textures, logos, game audio, paid STLs or other-project code are
 > used.** See `LICENSE` and `docs/DESIGN.md`.
@@ -14,7 +37,8 @@ shield wings on vertical hinges; removable front petal apron; three printed PETG
 | Area | Status | Evidence |
 |---|---|---|
 | **CAD geometry / sweeps / clearances / balance** | **PASS — CAD/source verified** | `cad/verification.json`: `PASS_CAD_SOURCE_VERIFIED`, **0 failures**, **16/16 targets true**; 24 watertight/bed-fit STLs; 24 part STEP + 4 assembly STEP; detailed numbers in `docs/MASS_REPORT.md` |
-| **Host Python reference software** | **PASS — host unit tests** | `PYTHONPATH=software python3 -m unittest discover -s software/tests -v`: **Ran 92 tests in 0.205 s — OK** (protocol/fire/safety/walking/tracking/sim/dashboard model only) |
+| **Host Python reference software** | **PASS — host unit tests** | `PYTHONPATH=software python3 -m unittest discover -s software/tests -v`: **Ran 94 tests in 0.624 s — OK** (protocol/fire/safety/walking/tracking/sim/showcase/dashboard model only) |
+| **Full host showcase simulation** | **PASS — reference model only** | `PYTHONPATH=software python3 -m ovis.showcase`: **15/15 checks**, 1 simulated physical-FIRE shot, 3 model walking steps, 0 telemetry errors; committed in `docs/SIMULATION.md` / `docs/simulation_report.json`; **not** firmware or hardware proof |
 | **Gallery images** | Rendered from actual CAD/STL | 11 PNGs in `docs/gallery/`, see `docs/GALLERY.md`; software renders, **not physical photos** |
 | **BOM / budget** | Planning caps only; **prices UNVERIFIED** | Stationary caps ₹6,650 + ₹1,200 reserve = **₹7,850 ≤ ₹8,000** (arithmetic only); **walking delta likely over ₹8,000**; no prices/links invented — `BOM.csv`, `docs/BUDGET.md` |
 | **Wiring / power / schematic** | Source design only | `hardware/wiring/wiring.md`, `wiring_table.csv`, vector `ovis1_schematic.svg/.pdf`, `hardware/power/power_budget.md`; **unbuilt/unmeasured** |
@@ -78,12 +102,14 @@ docs/
   PROTOCOL.md             OVIS1 framing, JSON schema, examples, validation, telemetry
   CALIBRATION.md          fit coupon, servo/disc/trigger/camera calibration procedure
   WALKING.md              Phase-2 walking subsystem, gait, rough rig gate, leash
+  SIMULATION.md           deterministic host showcase report (15/15 checks; simulation only)
+  simulation_report.json  machine-readable showcase output (events and reference-model values)
   ASSEMBLY.md             printing→stationary→walking assembly instructions & open build details
   PRINTING.md             materials/profiles/STL orientations/slicer checks
   GALLERY.md              gallery image index (actual CAD renders)
   BUDGET.md               cap arithmetic, walking overage warning, cost options
   WIRING.md               pin summary + links to hardware wiring/schematic
-  DEMO_SCRIPT.md, JUDGING.md, TROUBLESHOOTING.md, OPEN_ISSUES.md
+  DEMO_SCRIPT.md, JUDGING.md, TROUBLESHOOTING.md, OPEN_ISSUES.md, GITHUB.md
   gallery/*.png           11 rendered images (hero/front/blaster_fit/side/rear/top/walking/under/rig/exploded/parts)
   reference/              supplied reference photo (not used as copied asset)
 cad/
@@ -101,30 +127,36 @@ hardware/
 software/
   README.md, requirements.txt
   ovis/                   stdlib core: protocol.py, controller_model.py, tracking.py, detector.py,
-                          calibration.py, calibrate.py, dashboard.py, sim.py, logger.py, sounds.py
-  tests/                  stdlib unittest suite (92 tests)
+                          calibration.py, calibrate.py, dashboard.py, sim.py, showcase.py,
+                          logger.py, sounds.py
+  tests/                  stdlib unittest suite (94 tests)
   tools/generate_audio.py, audio/*.wav (generated original cues)
 tools/render_lib.py       CPU renderer helper for gallery (no external assets)
 ```
 
 ## Quick start (host Python only)
 
-```bash
-cd /root/projects/ovis-sentry
+Run these from the repository root:
 
-# 1) Host reference tests (stdlib only; passed 92 tests in 0.205 s on build host):
+```bash
+cd ovis-sentry
+
+# 1) Host reference tests (stdlib only; passed 94 tests in 0.624 s on build host):
 PYTHONPATH=software python3 -m unittest discover -s software/tests -v
 
-# 2) Headless simulation (synthetic person/tracking + fake robot link):
-cd software
-PYTHONPATH=. python3 -m ovis.sim --headless --seconds 10
+# 2) Full deterministic host showcase (safety/fire/walking/link-loss/E-stop; no hardware):
+PYTHONPATH=software python3 -m ovis.showcase
 
-# 3) Local dashboard (bind 127.0.0.1; no fire/arm controls):
-PYTHONPATH=. python3 -m ovis.dashboard --host 127.0.0.1 --port 8080
+# 3) Headless tracking simulation (synthetic person + fake robot link; add --demo-physical-fire):
+PYTHONPATH=software python3 -m ovis.sim --headless --seconds 10
+PYTHONPATH=software python3 -m ovis.sim --headless --seconds 10 --demo-physical-fire
+
+# 4) Local dashboard (bind 127.0.0.1; no fire/arm controls):
+PYTHONPATH=software python3 -m ovis.dashboard --host 127.0.0.1 --port 8080
 # On this phone, open http://127.0.0.1:8080 in the phone browser.
 
-# 4) Camera calibration tool example:
-PYTHONPATH=. python3 -m ovis.calibrate --help
+# 5) Camera calibration tool example:
+PYTHONPATH=software python3 -m ovis.calibrate --help
 ```
 
 Optional webcam/detection/dashboard packages are listed in `software/requirements.txt`; the build
