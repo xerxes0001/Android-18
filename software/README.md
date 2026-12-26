@@ -1,0 +1,75 @@
+# OVIS-1 host software, simulator and dashboard
+
+This directory contains the **standard-library-only** reference implementation of
+the OVIS-1 protocol, safety/fire controller model and walking sequencer, plus a
+headless simulator, webcam person-tracking helper, calibration/logger tools and a
+small local web dashboard.
+
+> **Verification status:** the Python unit tests in `software/tests/` are
+> host-side source tests only. They prove the protocol/state-machine model; they
+> do **not** compile or flash the ESP32-S3 firmware and do not prove any physical
+> servo, sensor, radio or camera behaviour.
+
+## Run the tests
+
+```bash
+cd software
+PYTHONPATH=. python3 -m unittest discover -s tests -v
+```
+
+## Headless simulation
+
+```bash
+cd software
+PYTHONPATH=. python3 -m ovis.sim --headless --seconds 10
+```
+
+The simulator drives a synthetic person source through the tracking controller
+into a fake robot link that uses the same protocol receiver and
+`ControllerModel` as the reference firmware. Network commands can only change
+mode/aim/flaps/manual walking request; they can never arm or fire. Use
+`--demo-physical-fire` only when you deliberately want to script the fake
+**physical** FIRE input for a demo.
+
+## Dashboard
+
+```bash
+cd software
+PYTHONPATH=. python3 -m ovis.dashboard --host 127.0.0.1 --port 8080
+```
+
+Bind to `127.0.0.1` (the default) on the phone/desktop. The dashboard shows
+telemetry, walking requests, mode/aim/flaps controls and a video preview if a
+webcam is available. It cannot arm or fire; those controls represent physical
+hardware inputs only.
+
+## Files
+
+- `ovis/protocol.py` — `OVIS1|<crc32hex>|<compact-json>\n` framing, CRC32,
+  validation, forbidden keys, command/telemetry helpers.
+- `ovis/controller_model.py` — boot-disarmed, ARM/trigger hardware gate,
+  E-stop latch, 300 ms heartbeat fail-safe, 250 ms one-shot FIRE and Phase-2
+  `WalkSequencer` (manual-only, edge-triggered).
+- `ovis/sim.py` — fake robot link, UDP link, synthetic/webcam simulation and
+  CLI.
+- `ovis/dashboard.py` — local web UI + telemetry simulator.
+- `ovis/detector.py`, `ovis/tracking.py` — optional person detection / tracking.
+- `ovis/calibration.py`, `ovis/calibrate.py` — camera FOV and camera-to-blaster aim-offset calibration helpers (not servo pulse calibration; see `docs/CALIBRATION.md`).
+- `ovis/logger.py` — JSONL telemetry logging.
+- `ovis/sounds.py`, `tools/generate_audio.py`, `audio/*.wav` — small generated
+  UI cue sounds (no stock audio).
+- `tests/` — stdlib `unittest` suite covering protocol, safety, walking,
+  tracking, calibration/logger and dashboard/simulator integration (92 tests in ~0.2 s on the
+  build host: `PYTHONPATH=software python3 -m unittest discover -s software/tests -v` from repo root).
+
+## Walking telemetry aliases
+
+Telemetry includes both descriptive Phase-2 fields and convenience aliases:
+
+- `walk_state`, `walk_kind`, `walk_steps`, `walk_step_count`
+- `walk_hip_targets` and `walk_hip_deg` (degrees per hip)
+- `walk_disc_down` and `disc_down`
+- `walk_moving_hips`, `walk_stagger_ms`, `walk_manual_only`
+
+All firmware/telemetry values are reference values until bench-tested on the
+real PCA9685/servo hardware.

@@ -1,0 +1,56 @@
+id,circuit,from_component,from_pin,to_component,to_pin,signal,wire_color,gauge_awg,connector,notes
+P01,servo_supply,5V5A_adapter,+5V,5A_fuse,input,+5V_raw,red,18,screw_terminal_or_ferrule,External adapter; mains stays outside enclosure
+P02,servo_supply,5A_fuse,output,E-stop_NC,input_+5V,+5V_fused,red,18,faston_or_screw_terminal,Fuse holder rated >=5A
+P03,servo_supply,E-stop_NC,output_switched,servo_rail_distribution,+5V_rail,+5V_servo_switched,red,18,ring_terminal_or_wago,All servo +5V branch source; switches only +5V; 0V remains continuous
+P04,servo_bulk,2200uF_cap,+,servo_rail_distribution,+5V_rail,bulk_cap_plus,red,18,PCB/terminal,Observe polarity; >=10V low-ESR; near rail distribution
+P05,servo_bulk,2200uF_cap,-,star_ground,0V,bulk_cap_minus,black,18,ring_terminal,Common star point
+P06,pca_power,servo_rail_distribution,+5V_rail,PCA9685,V+,pca_vplus,red,18,terminal_block,Optional if servo +5V bused directly; trigger still separately relayed
+P07,pca_power,ESP32_S3_CAM,3V3,PCA9685,VCC,logic_3V3,orange,22,header/JST,3.3V logic only (approx 10mA); do NOT feed 5V to VCC
+P08,logic_supply,USB_charger_5V2A,+5V,ESP32_S3_CAM,USB_5V_input,logic_5V,red_usb_cable,20_or_USB_cable,USB connector,Separate charger; not from servo rail; verify cable/current
+P09,ground,ESP32_S3_CAM,GND,PCA9685,GND,logic_gnd,black,22,header/JST,Keep logic ground separate from servo high-current return until star
+P10,ground,star_ground,0V,servo_rail_distribution,0V,servo_gnd_bus,black,18,ring_terminal_or_wago,All servo 0V and adapter 0V join here
+P11,ground,star_ground,0V,USB_charger,0V,logic_supply_gnd,black,18,terminal_or_USB_shell,Only one star point connects logic and servo grounds
+P12,arm_coil,servo_rail_distribution,+5V_rail,ARM_switch,in,+5V_arm_switch,red,22,faston/terminal,ARM key/toggle physically enables relay coil path
+P13,arm_coil,ARM_switch,out,ARM_relay,coil_+,arm_coil_plus,orange,22,terminal/relay_socket,Verify relay module is wired so ARM switch directly breaks/energizes 5V coil (no GPIO control)
+P14,arm_coil,ARM_relay,coil_-,star_ground,0V,arm_coil_minus,black,22,terminal/relay_socket,Flyback diode across coil (cathode to +5V)
+P15,arm_coil,flyback_diode,cathode,ARM_relay,coil_+,flyback,black,22,diode_lead,Cathode to coil+; anode to coil-; 1N4007-class
+P16,trigger_power,servo_rail_distribution,+5V_rail,ARM_relay,COM_NO_input,trigger_rail_in,red,22,terminal/relay_socket,Relay NO contacts switch +5V to trigger servo only
+P17,trigger_power,ARM_relay,NO,trigger_MG996R,+5V,trigger_servo_5V,red,22,servo_connector,Trigger servo +5V ONLY through relay NO; unpowered when ARM off/E-stop
+P18,trigger_power,trigger_MG996R,GND,star_ground,0V,trigger_gnd,black,22,servo_connector,Triggers relay coil flyback diode sized accordingly
+P19,arm_sense,trigger_MG996R,+5V_switched,divider_ARM,top_10k,arm_sense_input,white,22,resistor_lead/header,10k 1% top to GPIO38; 15k 1% bottom to star ground (3.0V at 5.0V; 3.15V at 5.25V)
+P20,arm_sense,divider_ARM,midpoint,ESP32_S3_CAM,GPIO38,ARM_SENSE,white,22,header/JST,MicroSD slot EMPTY (GPIO38=SD_CMD); verify <=3.3V with meter
+P21,arm_sense,divider_ARM,bottom_15k,star_ground,0V,arm_sense_ret,black,22,resistor_lead,Lower resistor to ground gives safe low if sense opens
+P22,estop_sense,servo_rail_distribution,+5V_rail,divider_ESTOP,top_10k,estop_sense_input,white,22,resistor_lead/header,Take AFTER E-stop switch; 10k 1% top; 15k 1% bottom to star ground
+P23,estop_sense,divider_ESTOP,midpoint,ESP32_S3_CAM,GPIO39,ESTOP_SENSE,white,22,header/JST,Logic stays powered on E-stop; rail low -> GPIO39 low -> ESTOP; microSD EMPTY (GPIO39=SD_CLK)
+P24,estop_sense,divider_ESTOP,bottom_15k,star_ground,0V,estop_sense_ret,black,22,resistor_lead,Blown fuse also drops rail -> reported/latched ESTOP
+P25,fire,ESP32_S3_CAM,GPIO42,FIRE_button,terminal_A,FIRE_SENSE,blue,22,leash_connector_or_pendant,Internal pull-up; 100nF from GPIO42 to GND near ESP32 for contact debounce
+P26,fire,FIRE_button,terminal_B,star_ground,0V,FIRE_RETURN,black,22,leash_connector_or_pendant,Momentary NO; pressed=GND=LOW; 1.5m leash for walking (2m stationary cable replaced)
+P27,led_data,ESP32_S3_CAM,GPIO41,74AHCT125,1A_input,LED_DATA_3V3,green,22,header/JST,3.3V logic input; tie 1OE# to GND; unused inputs to GND
+P28,led_data,74AHCT125,1Y_output,WS2812_ring,DIN,LED_DATA_5V,green,22,ring_pad/header,330 ohm series near ring; 5V data from shifter; brightness firmware cap 24.7%
+P29,led_power,USB_charger_5V2A,+5V,74AHCT125,VCC,shifter_5V,red,22,header,100nF decoupling at IC; LED power from logic 5V supply not servo rail
+P30,led_power,USB_charger_5V2A,+5V,WS2812_ring,+5V,ring_5V,red,22,ring_pad/header,100nF-470uF local decoupling recommended; LED current <=0.24A worst-case at cap
+P31,led_ground,74AHCT125,GND,star_ground,0V,shifter_gnd,black,22,header,Unused gate outputs unconnected
+P32,led_ground,WS2812_ring,GND,star_ground,0V,ring_gnd,black,22,ring_pad/header,Common ground at star
+P33,i2c_sda,ESP32_S3_CAM,GPIO1,PCA9685,SDA,I2C_SDA,green,22,header/JST,3.3V I2C address 0x40; add 4.7k pull-up to 3.3V only if module lacks pull-ups
+P34,i2c_scl,ESP32_S3_CAM,GPIO2,PCA9685,SCL,I2C_SCL,yellow,22,header/JST,GPIO2 onboard LED may flicker; tolerated/optional LED removal
+P35,pca_power_aux,star_ground,0V,PCA9685,GND,pca_gnd,black,22,header/JST,PCA9685 logic ground reference to star
+P36,servo_sig,ESP32_S3_CAM,GPIO14_spare,test_pad,spare_14,SPARE_14,unassigned,22,test_pad,Unused; PCA9685 replaced direct PWM; keep isolated
+P37,servo_sig,ESP32_S3_CAM,GPIO21_spare,test_pad,spare_21,SPARE_21,unassigned,22,test_pad,Unused; PCA9685 replaced direct PWM; keep isolated
+P38,servo_sig,ESP32_S3_CAM,GPIO47_spare,test_pad,spare_47,SPARE_47,unassigned,22,test_pad,Unused; PCA9685 replaced direct PWM; keep isolated
+S00,servo_signal,PCA9685,ch0,pan_MG996R,signal,CH0_pan_MG996R,white_or_orange,22,servo_3pin_or_header,Pan +5V from E-stop servo rail; GND to star
+S01,servo_signal,PCA9685,ch1,tilt_MG996R,signal,CH1_tilt_MG996R,white_or_orange,22,servo_3pin_or_header,Tilt +5V from E-stop servo rail; GND to star
+S02,servo_signal,PCA9685,ch2,trigger_MG996R,signal,CH2_trigger_MG996R,white_or_orange,22,servo_3pin_or_header,Trigger signal only; +5V through ARM relay NO (see P17); GND star
+S03,servo_signal,PCA9685,ch3,left_wing_SG90,signal,CH3_left_wing_SG90,white_or_orange,22,servo_3pin_or_header,Left wing +5V E-stop rail; GND star
+S04,servo_signal,PCA9685,ch4,right_wing_SG90,signal,CH4_right_wing_SG90,white_or_orange,22,servo_3pin_or_header,Right wing +5V E-stop rail; GND star
+S05,servo_signal,PCA9685,ch5,front_left_hip_MG996R,signal,CH5_front_left_hip_MG996R,white_or_orange,22,servo_3pin_or_header,Walking; +5V E-stop rail; ch5 front-left per brief
+S06,servo_signal,PCA9685,ch6,front_right_hip_MG996R,signal,CH6_front_right_hip_MG996R,white_or_orange,22,servo_3pin_or_header,Walking; +5V E-stop rail; ch6 front-right per brief
+S07,servo_signal,PCA9685,ch7,rear_hip_MG996R,signal,CH7_rear_hip_MG996R,white_or_orange,22,servo_3pin_or_header,Walking; +5V E-stop rail; ch7 rear per brief
+S08,servo_signal,PCA9685,ch8,belly_disc_MG996R,signal,CH8_belly_disc_MG996R,white_or_orange,22,servo_3pin_or_header,Walking; +5V E-stop rail; ch8 belly disc
+S09,servo_power,servo_rail_distribution,+5V_rail,pan_MG996R_and_tilt_MG996R,+5V,SERVO_PWR_PAN_TILT,red,18_bus_then_short_22_pigtail,servo_connector,18 AWG main bus per brief; keep branch pigtails short; verify voltage/current
+S10,servo_power,servo_rail_distribution,+5V_rail,wing_SG90_L_and_R,+5V,SERVO_PWR_WINGS,red,18_bus_then_short_22_pigtail,servo_connector,18 AWG main bus; short branches
+S11,servo_power,servo_rail_distribution,+5V_rail,hip_MG996R_x3,+5V,SERVO_PWR_HIPS,red,18_bus_then_short_22_pigtail,servo_connector,Walking; 18 AWG main bus; 3 hip branch connectors
+S12,servo_power,servo_rail_distribution,+5V_rail,belly_disc_MG996R,+5V,SERVO_PWR_DISC,red,18_bus_then_short_22_pigtail,servo_connector,Walking; disc moves alone; 18 AWG main bus
+S13,servo_ground,servo_rail_distribution,0V,all_servos,GND,SERVO_GND_RETURN,black,18_bus_then_short_22_pigtail,servo_connector,Return to star ground; do not daisy-chain logic sense returns
+S14,unused,microSD_slot,empty,none,none,DO_NOT_POPULATE,none,none,none,GPIO38/39 used for ARM/ESTOP sense; leave slot physically EMPTY
+S15,camera,ESP32_S3_CAM,onboard_camera_connector,OV2640_OV5640,FPC,CAMERA_DVP,onboard,FPC,FPC connector,Camera pin map assumed in config.h; verify FNK0085 board schematic before flashing
+S16,camera,ESP32_S3_CAM,onboard_camera_connector,camera_module,SCCB/I2C,CAMERA_SCCB_GPIO4_5,onboard,FPC,Camera SIOD=GPIO4 SIOC=GPIO5; do not also wire to PCA9685 bus
