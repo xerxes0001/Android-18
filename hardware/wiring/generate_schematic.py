@@ -2,206 +2,234 @@
 """Generate the OVIS-1 vector block schematic (SVG + PDF) with Matplotlib.
 
 This is a system/safety wiring diagram, not a mains-construction drawing and
-not a replacement for the detailed net list in wiring_table.csv.  Nothing in
-the drawing was built or measured.  Run from the repo root:
+not a replacement for the detailed net list in wiring_table.csv.  It shows the
+twin counter-rotating flywheel launcher architecture: separate servo/motor
+adapters, 2-pole latching NC E-stop cutting both +5 V rails, 2-pole ARM relay
+gating feed MG996R +5 V and motor driver VM, GPIO47 motor PWM, GPIO38/39 sense
+dividers, physical FIRE, PCA9685 channels and the separate USB logic supply.
+Nothing in the drawing was built or measured; ratings/timing are planning
+assumptions.  Run from the repo root:
     python3 hardware/wiring/generate_schematic.py
 """
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Rectangle, Circle
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
 OUT = Path(__file__).resolve().parent
 BG = "#f7f8fa"
-fig, ax = plt.subplots(figsize=(18, 12), dpi=160)
+fig, ax = plt.subplots(figsize=(20, 14), dpi=150)
 fig.patch.set_facecolor(BG)
 ax.set_facecolor(BG)
-ax.set_xlim(0, 180)
-ax.set_ylim(0, 120)
+ax.set_xlim(0, 200)
+ax.set_ylim(0, 140)
 ax.axis("off")
 
 RED = "#c0392b"
 BLK = "#111827"
 ORG = "#d97706"
 GRN = "#15803d"
-YEL = "#ca8a04"
+YEL = "#b45309"
 BLU = "#2563eb"
-CYN = "#0891b2"
+CYN = "#0e7490"
 PUR = "#7c3aed"
+GREY = "#475569"
 
 
-def box(x, y, w, h, title, lines=None, fc="#ffffff", ec="#334155", title_color="#0f172a", lw=1.4, title_size=9.5, body_size=7.8):
-    p = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.25,rounding_size=1.0",
+def box(x, y, w, h, title, lines=None, fc="#ffffff", ec="#334155",
+        title_color="#0f172a", lw=1.4, title_size=9.5, body_size=7.7,
+        align="center"):
+    p = FancyBboxPatch((x, y), w, h,
+                       boxstyle="round,pad=0.25,rounding_size=1.0",
                        fc=fc, ec=ec, lw=lw, zorder=2)
     ax.add_patch(p)
-    ax.text(x + w / 2, y + h - 1.6, title, ha="center", va="top", fontsize=title_size,
-            fontweight="bold", color=title_color, zorder=3)
+    ax.text(x + w / 2, y + h - 1.5, title, ha="center", va="top",
+            fontsize=title_size, fontweight="bold", color=title_color, zorder=3)
     if lines:
-        for i, ln in enumerate(lines):
-            ax.text(x + 1.5, y + h - 4.6 - i * 3.0, ln, ha="left", va="top", fontsize=body_size,
-                    color="#1f2937", zorder=3)
+        body = "\n".join(lines)
+        if align == "center":
+            ax.text(x + w / 2, y + h - 4.6, body, ha="center", va="top",
+                    fontsize=body_size, color=BLK, linespacing=1.28, zorder=3)
+        else:
+            ax.text(x + 1.2, y + h - 4.4, body, ha="left", va="top",
+                    fontsize=body_size, color=BLK, linespacing=1.25, zorder=3)
+    return p
 
 
-def wire(pts, color=BLK, lw=1.7, ls="-", arrow=True, z=1):
-    xs = [p[0] for p in pts]
-    ys = [p[1] for p in pts]
-    ax.plot(xs, ys, color=color, lw=lw, ls=ls, solid_capstyle="round", zorder=z)
-    if arrow:
-        x0, y0 = pts[-2]
-        x1, y1 = pts[-1]
-        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=10,
-                                     color=color, lw=lw, zorder=z, shrinkA=0, shrinkB=0))
+def arrow(x1, y1, x2, y2, color=BLK, lw=1.5, style="-|>", ls="-", ms=10, rad=0.0):
+    a = FancyArrowPatch((x1, y1), (x2, y2), arrowstyle=style,
+                        mutation_scale=ms, lw=lw, color=color, zorder=1,
+                        linestyle=ls,
+                        connectionstyle=f"arc3,rad={rad}")
+    ax.add_patch(a)
 
 
-def label(x, y, text, color="#111827", size=7.5, ha="center", weight="normal", bg="#f7f8fa"):
-    ax.text(x, y, text, ha=ha, va="center", fontsize=size, color=color, fontweight=weight,
-            zorder=6, bbox=dict(boxstyle="round,pad=0.15", fc=bg, ec="none", alpha=0.92))
+def label(x, y, text, color=BLK, size=7.3, ha="center", va="center", weight="normal"):
+    ax.text(x, y, text, color=color, fontsize=size, ha=ha, va=va,
+            fontweight=weight, zorder=4,
+            bbox=dict(boxstyle="round,pad=0.16", fc=BG, ec="none", alpha=0.88))
 
 
-# ---------- title ----------
-ax.text(90, 117.5, "OVIS-1 — system, power and safety interlock schematic", ha="center", va="top",
-        fontsize=17, fontweight="bold", color="#0f172a")
-ax.text(90, 113.8, "Design/source only · NOT physically wired or tested · mains adapters outside printed enclosure · verify every net & divider ≤3.3 V before power-up",
-        ha="center", va="top", fontsize=8.8, color="#475569")
+# Title / honesty banner
+ax.text(100, 136.5, "OVIS-1 — planned twin-flywheel launcher wiring & safety interlocks",
+        ha="center", va="center", fontsize=16.5, fontweight="bold", color=BLK)
+ax.text(100, 132.6,
+        "DESIGN ONLY — UNBUILT / UNMEASURED. Not a mains drawing. All timing, current, fuse, relay and driver ratings are planning assumptions (see power_budget.md).",
+        ha="center", va="center", fontsize=8.8, color=RED, fontweight="bold")
+ax.text(100, 128.8,
+        "Scope: non-lethal foam dart/pellet only. Physical FIRE/ARM only; boot disarmed; latching 2-pole E-stop cuts BOTH +5 V rails; logic stays powered from separate USB charger.",
+        ha="center", va="center", fontsize=8.2, color=GREY)
 
-# ---------- power chain left ----------
-box(4, 97, 31, 11, "MAINS 230 V AC", ["External socket/plug", "keep outside enclosure"],
-    fc="#fff7ed", ec="#b45309")
-box(4, 80, 31, 12, "5 V 5 A adapter", ["Servo supply (external)", "verify voltage at pod"],
+# ---------------- Supplies (left column) ----------------
+box(3, 100, 27, 19, "USB logic supply",
+    ["External 5 V ≥2 A charger", "ESP32-S3-WROOM CAM", "PCA9685 VCC = 3.3 V", "74AHCT125 + WS2812 ring", "motor-driver logic VCC (verify)", "Logic stays up on E-stop"],
+    fc="#eef6ff", ec=BLU)
+box(3, 66, 27, 23, "5 V 5 A SERVO adapter",
+    ["External mains adapter", "outside enclosure", "→ 5 A servo fuse", "→ E-STOP pole A (NC)", "→ 5 V servo rail", "2200 µF ≥10 V bulk"],
     fc="#fef2f2", ec=RED)
-box(4, 64, 31, 11, "5 A fuse", ["inline/PCB holder", "upstream of E-stop"],
-    fc="#fff1f2", ec="#9f1239")
-box(4, 46, 31, 12, "LATCHING NC E-STOP", ["cuts +5 V servo rail only", "twist release; logic stays on"],
-    fc="#fee2e2", ec="#991b1b")
-box(4, 27, 31, 12, "5 V SERVO RAIL", ["+ 2200 µF ≥10 V bulk cap", "to star ground 0 V"],
-    fc="#fef9c3", ec=YEL)
-wire([(19.5, 97), (19.5, 92)], RED)
-wire([(19.5, 80), (19.5, 75)], RED)
-wire([(19.5, 64), (19.5, 58)], RED)
-wire([(19.5, 46), (19.5, 39)], RED)
-label(24, 96, "+5 V", RED)
-label(24, 93.5, "L / N / PE → adapter", "#b45309", size=6.8)
+box(3, 30, 27, 23, "5 V ≥6 A MOTOR adapter",
+    ["External mains adapter", "outside enclosure", "→ 6 A motor fuse", "→ E-STOP pole B (NC)", "→ 5 V motor rail", "1500 µF ≥10 V + 100 nF/motor"],
+    fc="#fff7ed", ec=ORG)
 
-# branch from servo rail to ARM relay/trigger and servo bus
-box(48, 27, 34, 14, "ARM GATE (hardware)", ["E-stop rail → ARM key/toggle → 5 V relay coil (+ flyback diode)",
-                                              "relay NO contacts switch +5 V → TRIGGER MG996R ONLY",
-                                              "ARM off / E-stop → trigger unpowered"],
-    fc="#eff6ff", ec=BLU)
-wire([(35, 34), (48, 34)], RED)
-label(41.5, 36.2, "E-stop-switched +5 V", RED, size=6.8)
+# ---------------- Fuses + E-stop ----------------
+box(36, 108, 22, 11, "5 A servo fuse",
+    ["inline/PCB holder ≥5 A", "spares; never bypass"], fc="#fff5f5", ec=RED, title_size=8.7)
+box(36, 86, 22, 11, "6 A motor fuse",
+    ["NOT separately sensed", "open issue: GPIO14 option"], fc="#fff7ed", ec=ORG, title_size=8.7)
+arrow(30, 109.5, 36, 113.5, RED)
+arrow(30, 76.5, 36, 91.5, ORG)
 
-box(4, 7, 39, 12, "PCA9685 V+ / servo +5 V bus", ["pan, tilt, 2× wings, 3× hips, belly disc", "signal grounds return to star ground"],
-    fc="#fefce8", ec=YEL)
-wire([(19.5, 27), (19.5, 19)], RED)
-label(25, 23.5, "E-stopped +5 V", RED, size=6.8)
+box(64, 84, 23, 37, "2-POLE LATCHING\nNC E-STOP",
+    ["Twist-release, ganged", "pole A: cuts servo +5 V", "pole B: cuts motor +5 V",
+     "0 V returns continuous", "logic stays powered", "CONTACTS: ≥6 A DC each", "(prefer ≥10 A DC; verify)"],
+    fc="#fdecec", ec=RED, title_size=9.0, lw=1.8)
+ax.text(75.5, 82.0, "E-stop release ≠ re-arm", ha="center", fontsize=7.2,
+        color=RED, style="italic")
+arrow(58, 113.0, 64, 111.0, RED)
+arrow(58, 91.5, 64, 94.0, ORG)
 
-# ---------- USB charger / logic supply ----------
-box(4, 65, 31, 10, "SEPARATE USB CHARGER", ["5 V ≥ 2 A (logic only)", "outside printed enclosure"],
-    fc="#ecfeff", ec=CYN)
-wire([(35, 70), (49, 70)], RED, lw=1.4)
-label(41.5, 72.0, "+5 V logic", RED, size=6.8)
+# ---------------- 5 V rails + ARM relay ----------------
+box(94, 104, 37, 17, "5 V SERVO RAIL (E-stop pole A)",
+    ["2200 µF bulk across rail", "pan, tilt, wings, hips, disc", "PCA9685 V+ (optional)",
+     "+ relay coil via ARM switch", "FEED MG996R only via relay pole A"],
+    fc="#fef2f2", ec=RED, title_size=8.8, body_size=7.4)
+box(94, 72, 37, 17, "5 V MOTOR RAIL (E-stop pole B)",
+    ["1500 µF bulk near driver", "+ 100 nF across each motor",
+     "→ ARM relay pole B NO → driver VM", "NEVER powered when ARM off/E-stop", "motor fuse loss NOT sensed"],
+    fc="#fff7ed", ec=ORG, title_size=8.8, body_size=7.4)
+arrow(87, 111.0, 94, 113.0, RED)
+arrow(87, 94.0, 94, 84.0, ORG)
 
-# ---------- ESP32 board center top ----------
-box(50, 77, 56, 28, "Freenove ESP32-S3-WROOM CAM (FNK0085) — single board",
-    ["USB charger 5 V → onboard regulator → 3.3 V logic",
-     "Camera FPC: OV2640/OV5640 assumed DVP GPIO4–18 (verify FNK0085 schematic)",
-     "WPA2 AP single client · MJPEG /stream · UDP command 4210 · telemetry 4211",
-     "GPIO1 SDA / GPIO2 SCL → PCA9685 (3.3 V I2C, 0x40)",
-     "GPIO41 LED ring data → 74AHCT125 → WS2812 ring (brightness ≤25%)",
-     "GPIO42 FIRE (to GND, internal pull-up; 100 nF + 30 ms debounce)",
-     "GPIO38 ARM sense · GPIO39 E-stop sense (3.3 V dividers)",
-     "Spare/test pads: GPIO14, GPIO21, GPIO47 · microSD slot EMPTY (GPIO38/39)"],
-    fc="#f0fdf4", ec="#166534", title_size=9.2, body_size=7.4)
+box(94, 38, 37, 27, "ARM RELAY — 2-POLE / DPST-NO",
+    ["Coil: 5 V only from E-stop servo rail", "via physical ARM switch (no GPIO!)",
+     "flyback diode across coil", "pole A NO → feed MG996R +5 V",
+     "pole B NO → motor driver VM", "CONTACTS: ≥10 A DC/pole planning", "verify DC rating & both poles"],
+    fc="#f5f3ff", ec=PUR, title_size=9.0, lw=1.7)
 
-# ---------- dividers / E-stop & ARM sense ----------
-box(43, 52, 39, 17, "3.3 V SENSE DIVIDERS (1% resistors)",
-    ["E-stop sense: E-stop-switched +5 V rail → 10 kΩ → GPIO39 → 15 kΩ → 0 V",
-     "ARM sense: relay-switched trigger +5 V → 10 kΩ → GPIO38 → 15 kΩ → 0 V",
-     "5.0 V → 3.0 V; 5.25 V → 3.15 V (≤3.3 V). E-stop/fuse/wire open → 0 V = ESTOP latched/reported",
-     "microSD slot must remain physically EMPTY (SD_CMD GPIO38 / SD_CLK GPIO39)"],
-    fc="#f5f3ff", ec=PUR, body_size=7.0)
-wire([(19.5, 27), (38, 27), (38, 60.5), (43, 60.5)], PUR, lw=1.2)
-label(38, 45.5, "servo rail sense", PUR, size=6.4)
-# relay-switched trigger rail sense path schematic
-wire([(82, 34), (90, 34), (90, 52)], PUR, lw=1.2)
-label(91.5, 44, "trigger rail\nsense", PUR, size=6.2)
-wire([(62, 52), (62, 77)], PUR, lw=1.2)
-wire([(73.5, 52), (73.5, 77)], PUR, lw=1.2)
-label(54, 51.2, "GPIO39", PUR, size=7)
-label(67.5, 51.2, "GPIO38", PUR, size=7)
+# ARM switch + coil representation
+box(143, 109, 20, 15, "ARM SWITCH",
+    ["physical key/toggle", "breaks/energizes", "relay coil +5 V", "boot/E-stop resets", "require off→on edge"],
+    fc="#f5f3ff", ec=PUR, title_size=8.7, body_size=7.2)
+arrow(131, 112.0, 143, 115.5, PUR)
+arrow(153, 109.0, 153, 84.0, PUR, rad=0.0, ls="--")
+label(162, 99, "coil path\nfrom servo rail\nvia ARM switch\n+ flyback diode", PUR, 7.0)
+arrow(131, 56.0, 143, 92.0, PUR, rad=-0.25, ls="--")
+arrow(131, 48.0, 148, 78.0, ORG, rad=-0.15)
 
-# ---------- trigger servo ----------
-box(86, 22, 27, 16, "TRIGGER MG996R", ["+5 V only via ARM relay NO", "signal: PCA9685 ch2",
-                                          "250 ms pull only on physical FIRE edge", "mechanical release with power off"],
-    fc="#eff6ff", ec=BLU, body_size=7.2)
-wire([(82, 31), (86, 31)], RED, lw=1.5)
-label(84, 33, "+5 V", RED, size=6.4)
+# ---------------- Feed servo and motor driver / motors ----------------
+box(158, 86, 36, 17, "FEED / PUSHER MG996R",
+    ["+5 V ONLY via ARM relay pole A NO", "signal: PCA9685 ch2 (22 AWG)",
+     "rest 1500 µs / push 1050 µs", "push during 250 ms feed phase only", "linkage & feed geometry UNVERIFIED"],
+    fc="#ecfdf5", ec=GRN, title_size=8.8, body_size=7.3)
+arrow(131, 63.0, 158, 93.0, PUR, rad=-0.15, ls="--")
+label(144.5, 84.0, "pole A NO\nswitched +5 V", GRN, 7.0)
 
-# ---------- FIRE button ----------
-box(114, 52, 25, 17, "PHYSICAL FIRE BUTTON", ["Momentary NO: GPIO42 ↔ GND", "internal pull-up → pressed LOW",
-                                                "100 nF cap + 30 ms debounce",
-                                                "NO network arm/fire path"], fc="#fef2f2", ec=RED, body_size=7.0)
-wire([(114, 60.5), (106, 60.5)], BLU, lw=1.3)
-label(110, 62.4, "GPIO42", BLU, size=6.5)
+box(158, 44, 36, 25, "DUAL H-BRIDGE / MOSFET DRIVER",
+    ["VM: +5 V ONLY via ARM relay pole B NO", "PWM/EN: ESP32 GPIO47 (3.3 V logic)",
+     "100 kΩ pulldown at PWM input = off at boot", "rating: measured pair stall/inrush",
+     "plan ≥2.5 A cont/ch, ≥5 A peak total", "verify driver logic VCC/3.3 V PWM; heat test"],
+    fc="#fff7ed", ec=ORG, title_size=8.7, body_size=7.2)
+arrow(131, 51.0, 158, 53.0, ORG, rad=-0.1)
+label(144.5, 49.0, "pole B NO\nARM-switched motor +5 V", ORG, 7.0)
 
-# ---------- PCA9685 ----------
-box(46, 4, 38, 21, "PCA9685 16-ch PWM · I2C 0x40",
-    ["VCC = 3.3 V logic (not 5 V) · V+ = E-stopped 5 V servo rail",
-     "ch0 pan · ch1 tilt · ch2 trigger · ch3 left wing · ch4 right wing",
-     "ch5 front-left hip · ch6 front-right hip · ch7 rear hip · ch8 belly disc",
-     "ch9–15 unused · 3.3 V PWM verify with servos · no channel power cut"],
-    fc="#f0f9ff", ec="#0369a1", body_size=7.0)
-wire([(78, 77), (78, 70), (41, 70), (41, 11), (46, 11)], YEL, lw=1.2)
-label(47, 72, "SDA GPIO1 / SCL GPIO2 (3.3 V)", YEL, size=6.5)
+box(146, 13, 27, 20, "LEFT MOTOR + FLYWHEEL",
+    ["5 V brushed DC (130/180 class)", "Ø26 × 9 mm wheel (planning)",
+     "driver OUT1 → left motor", "100 nF across motor terminals", "wheel center X -18.8 mm"],
+    fc="#f0fdf4", ec=GRN, title_size=8.5, body_size=7.1)
+box(178, 13, 19, 20, "RIGHT MOTOR\n+ FLYWHEEL",
+    ["leads REVERSED", "for counter-rotation", "Ø26 × 9 mm",
+     "100 nF across motor", "rims drive dart +Y"],
+    fc="#f0fdf4", ec=GRN, title_size=8.1, body_size=7.0)
+arrow(170, 44.0, 160, 33.0, RED)
+arrow(182, 44.0, 187, 33.0, RED)
+label(177, 39.0, "OUT2 reversed", RED, 6.8)
 
-# ---------- LEDs ----------
-box(136, 78, 39, 24, "LEFT-EYE LED RING", ["16× WS2812 behind left slit", "GPIO41 → 74AHCT125 (5 V powered) → 330 Ω → DIN",
-                                             "power from USB logic 5 V, not servo rail",
-                                             "firmware hard cap 63/255 = 24.7% (≤25%)", "color codes state: boot/disarmed/armed/walk/trigger/estop"],
-    fc="#fffbeb", ec="#a16207", body_size=7.0)
-wire([(106, 89), (136, 89)], GRN, lw=1.3)
-label(121, 91, "GPIO41 → 74AHCT125", GRN, size=6.5)
+# ---------------- PCA9685 + ESP32 + safety sense ----------------
+box(36, 36, 29, 39, "PCA9685 16-ch PWM",
+    ["I2C addr 0x40; VCC 3.3 V", "V+ = E-stop 5 V servo rail (optional)",
+     "ch0 PAN MG996R", "ch1 TILT MG996R", "ch2 FEED/PUSHER MG996R  ←",
+     "ch3 LEFT WING SG90", "ch4 RIGHT WING SG90", "ch5 FL HIP MG996R (walking)",
+     "ch6 FR HIP MG996R (walking)", "ch7 REAR HIP MG996R (walking)",
+     "ch8 BELLY DISC MG996R (walking)", "ch9–15 unused"],
+    fc="#eef2ff", ec="#4f46e5", title_size=9.0, body_size=6.9, align="left")
+arrow(30, 80.0, 36, 63.0, RED, rad=-0.1)
+label(31.5, 70.0, "+5 V\nE-stop rail", RED, 6.7)
 
-# ---------- servos right bottom ----------
-box(136, 12, 39, 55, "SERVO OUTPUTS (9 total, walking config)",
-    ["Stationary:",
-     "  3× MG996R: pan, tilt, trigger",
-     "  2× SG90: left wing, right wing",
-     "Walking delta adds:",
-     "  3× MG996R hips on vertical shafts in 2×608ZZ each",
-     "  1× MG996R belly disc via crank r22 + link 35 mm",
-     "  + 2 guide rods Ø6×104 mm fixed to disc lugs",
-     "",
-     "Power: E-stopped 5 V rail for pan, tilt, wings,",
-     "hips, disc. Trigger +5 V via ARM relay NO only.",
-     "Grounds: all 0 V return to ONE star ground.",
-     "PCA9685 signals 22 AWG; 18 AWG servo power.",
-     "", "WORST-CASE SIMULTANEOUS STALL > 5 A:",
-     "fuse protects; stagger starts/slew; bench test."],
-    fc="#f8fafc", ec="#334155", body_size=7.0)
-wire([(84, 8), (136, 8)], ORG, lw=1.3)
-label(110, 9.5, "ch0–ch8 PWM signals (22 AWG)", ORG, size=6.5)
+box(103, 2, 36, 28, "ESP32-S3-WROOM CAM (FNK0085)",
+    ["USB 5 V ≥2 A logic; boot DISARMED",
+     "GPIO1 SDA / GPIO2 SCL → PCA9685",
+     "GPIO41 → 74AHCT125 → WS2812 ring",
+     "GPIO42 ← physical FIRE to GND + 100 nF",
+     "GPIO47 → motor driver PWM/EN (3.3 V, 100 k pulldown)",
+     "GPIO38 ← 10k/15k from ARM-switched feed +5 V",
+     "GPIO39 ← 10k/15k from E-stop-switched servo rail",
+     "GPIO14/21 spare; microSD EMPTY", "no network arm/fire path"],
+    fc="#eef6ff", ec=BLU, title_size=8.7, body_size=6.8, align="left")
+# I2C and LED arrows
+arrow(78, 57.0, 103, 20.0, GRN, rad=-0.12)
+label(89, 33.0, "I2C SDA/SCL\n(3.3 V)", GRN, 6.8)
+box(73, 16, 25, 13, "74AHCT125 + WS2812",
+    ["GPIO41 → level shifter", "→ 330 Ω → ring DIN", "5 V logic supply; ≤24.7%"],
+    fc="#ecfeff", ec=CYN, title_size=7.8, body_size=6.8)
+arrow(103, 12.0, 98, 18.0, GRN, rad=-0.1)
 
-# ---------- star ground ----------
-box(50, 0.5, 90, 4.5, "SINGLE STAR GROUND (0 V)", None, fc="#e5e7eb", ec=BLK, title_size=8)
-for x, lbl in [(55, "adapter 0 V"), (73, "USB charger 0 V"), (91, "PCA GND"), (109, "servo 0 V bus"), (127, "relay/diode + dividers")]:
-    box(x, 0.8, 16, 3.0, lbl, None, fc="#f3f4f6", ec="#64748b", title_size=6.2)
-# grounding lines from blocks
-wire([(19.5, 27), (19.5, 3), (50, 3)], BLK, lw=1.6, arrow=False)
-wire([(78, 4), (78, 0.5)], BLK, lw=1.4, arrow=False)
-label(35, 4.0, "0 V reference / star ground bus", BLK, size=6.6)
+# FIRE pendant
+box(70, 2, 25, 11, "PHYSICAL FIRE ONLY",
+    ["momentary NO: GPIO42–GND", "30 ms debounce + 100 nF", "hold never repeats"],
+    fc="#eff6ff", ec=BLU, title_size=7.9, body_size=6.8)
+arrow(95, 8.0, 103, 8.0, BLU)
+arrow(165, 60.0, 139, 14.0, ORG, rad=0.1)
+label(157, 27.0, "GPIO47\nPWM/EN", ORG, 6.8)
 
-# ---------- notes ----------
-ax.text(4, 22.0, "Legend:", fontsize=8, fontweight="bold", color="#0f172a")
-for i, (c, t) in enumerate([(RED, "+5 V power"), (BLK, "0 V / ground"), (PUR, "safety sense"), (YEL, "I2C / servo signals"), (GRN, "LED data")]):
-    ax.plot([18 + i * 23, 22 + i * 23], [22, 22], color=c, lw=2.2)
-    ax.text(23 + i * 23, 22, t, va="center", fontsize=6.8, color="#334155")
-ax.text(4, 18.0, "Safety rules: boot DISARMED · no network arm/fire keys (forbidden keys rejected at any depth) · physical FIRE only · E-stop latches and cuts servo +5 V in hardware while logic stays powered · heartbeat >300 ms freezes aim/wings/trigger/walking until fresh link + ARM off→on cycle · trigger +5 V physically relay-gated by ARM.",
-        fontsize=7.2, color="#7f1d1d", wrap=True)
+# sense arrows
+arrow(94, 108.0, 128, 23.0, PUR, rad=0.16, ls="--")
+label(122, 64.0, "10k/15k divider\n→ GPIO38 ARM sense\n(relay-switched feed +5 V)", PUR, 6.8)
+arrow(79, 104.0, 110, 26.0, RED, rad=-0.28, ls="--")
+label(65, 30.0, "10k/15k divider → GPIO39\nE-STOP sense (servo rail)", RED, 6.8)
 
-for ext in ("svg", "pdf"):
-    path = OUT / f"ovis1_schematic.{ext}"
-    fig.savefig(path, bbox_inches="tight", facecolor=BG)
-    print(f"wrote {path} ({path.stat().st_size} bytes)")
+# Star ground bar + notes
+box(3, 4, 22, 19, "SINGLE STAR GROUND",
+    ["servo 0 V + motor 0 V", "USB logic 0 V", "PCA9685 GND + driver GND",
+     "servo 0 V bus", "relay coil/flyback return", "divider bottoms + LED/FIRE return",
+     "PWM pulldown return"],
+    fc="#f8fafc", ec=GREY, title_size=8.2, body_size=6.7)
+
+# Launcher sequence / safety summary strip
+ax.text(3, 33.2,
+        "Launcher sequence per debounced physical FIRE edge (planning; tune & verify on hardware):  "
+        "spin-up 350 ms (motors only)  →  feed pulse 250 ms (motors + ch2 pusher)  →  retract/coast 150 ms (pusher rest, motors spinning)  →  idle (motors off).",
+        fontsize=7.9, color=BLK, ha="left", va="center", fontweight="bold")
+ax.text(3, 30.2,
+        "E-stop, heartbeat loss >300 ms or ARM loss aborts immediately.  No network arm/fire; network rejects arm/fire/trigger/shoot keys.  Motor driver VM and feed servo +5 V are hardware-gated by the 2-pole ARM relay.  "
+        "Motor fuse/E-stop pole B is not separately sensed (open issue).  Verify all nets/ratings with a meter and current-limited supply before connecting parts.",
+        fontsize=7.3, color=GREY, ha="left", va="center")
+
+ax.text(198, 1.0, "Generated by hardware/wiring/generate_schematic.py — source/design only; see wiring_table.csv for all 69 nets",
+        ha="right", va="bottom", fontsize=6.8, color=GREY)
+
+fig.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01)
+fig.savefig(OUT / "ovis1_schematic.svg", facecolor=BG)
+fig.savefig(OUT / "ovis1_schematic.pdf", facecolor=BG)
 plt.close(fig)
+print("wrote", OUT / "ovis1_schematic.svg", "and", OUT / "ovis1_schematic.pdf")

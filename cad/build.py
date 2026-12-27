@@ -174,6 +174,14 @@ def summarize(res, stl_report, step_report):
         "guide_rods_engaged_stowed_and_extended": bool(
             g["guide_rod_engagement_stowed_mm"] > 0 and g["guide_rod_engagement_extended_mm"] > 0),
         "disc_extended_world_min_z_zero": bool(abs(g["disc_extended_world_min_z_mm"]) <= 0.2),
+        "launcher_twin_flywheels_pinch_foam_dart": bool(
+            res["sweeps"]["launcher"]["gap_compresses_foam_dart"]
+            and res["sweeps"]["launcher"]["wheels_inside_aperture_width"]
+            and res["sweeps"]["launcher"]["wheels_inside_aperture_height"]
+            and res["sweeps"]["launcher"]["firing_axis_on_tilt_axis"]),
+        "launcher_twin_motors_and_flywheels_present": bool(
+            rc["stationary_launcher_motors"] == 2 and rc["walking_launcher_motors"] == 2
+            and rc["stationary_flywheels"] == 2 and rc["walking_flywheels"] == 2),
     }
     for k, v in targets.items():
         if not v:
@@ -187,10 +195,10 @@ def summarize(res, stl_report, step_report):
         "targets": targets,
         "not_verified": [
             "No STL has been printed; dimensional fit, warping and layer strength are unverified",
-            "No servo, bearing, shaft, magnet, switch, fuse, relay, PCA9685 or ESP32 hardware was measured or powered",
+            "No servo, brushless/brushed motor, flywheel, foam dart, bearing, shaft, magnet, switch, fuse, relay, motor driver, PCA9685 or ESP32 hardware was measured or powered",
             "Firmware was not compiled or flashed here (PlatformIO/toolchain unavailable)",
-            "Stationary bench, FIRE linkage, E-stop/ARM hardware cut, current/thermal and walking speed/turn/1.3 kg rig tests are unrun",
-            "External inline fuse/E-stop/relay/5 V 5 A adapter packaging is not modelled inside the base",
+            "Stationary bench, dart feed/pusher linkage, flywheel spin-up/launch, finger guard, E-stop/ARM hardware cut, motor/servo current/thermal/sag and walking speed/turn/1.3 kg rig tests are unrun",
+            "External inline fuse/E-stop/relay/adapters/motor-power packaging is not modelled inside the base; dual flywheel motor supply/fuse/relay contact rating is unverified",
             "Camera lens sits behind the narrow eye slit; FOV/vignette and cable routing through the pan/tilt joints need bench validation",
         ],
         "artifacts": {
@@ -247,8 +255,11 @@ def write_mass_report(res, summary):
                  f"(Z `{g['bushing_z_mm']}`) = `{g['guide_rod_engagement_stowed_mm']}` mm stowed / "
                  f"`{g['guide_rod_engagement_extended_mm']}` mm extended.")
     b = g["ballast_plate_bbox_walking_mm"]
+    tc = m["tilt_cradle_group"]
     lines.append(f"- Base steel ballast plate: Ø121 × 3.0 mm, CAD mass `{g['ballast_mass_steel_g']}` g "
-                 f"(bbox `{b}` walking Z64–67); 200 g requirement is in the **base drum**. No trim ballast is needed in the cradle.")
+                 f"(bbox `{b}` walking Z64–67); the 200 g requirement is in the **base drum**. "
+                 f"The lighter twin-motor/flywheel launcher shifts cradle balance, so a captive ~25 g steel trim ballast "
+                 f"(reference mass `{tc['trim_ballast_mass_used_g']}` g) is included in the rear cradle pocket to keep the tilt crank COM within 15 mm.")
     lines.append("")
     lines.append("## Printed parts (one STL per unique body; qty included in estimated mass)\n")
     lines.append("| STL | Material | Qty | Volume (cm³) | Est. mass (g) | Sorted dims (mm) | Bed 220×220×250 | Watertight (STL) |")
@@ -277,7 +288,8 @@ def write_mass_report(res, summary):
     lines.append(f"- Support triangle inradius = `{m['stationary']['support_triangle_inradius_mm']}` mm. Positive margin = COM projected "
                  "inside the triangle of the three foot centres; walking-on-disc margin = 45 mm minus COM radial offset.")
     lines.append("- Stationary/walking masses include the 200 g-class base steel plate (actual CAD mass in geometry section), servos, "
-                 "bearings, camera/LED, electronics board envelopes, guide rods and the 200 g **blaster bookkeeping envelope**. "
+                 "bearings, camera/LED, electronics board envelopes (including the dual flywheel motor driver), guide rods, "
+                 "two **5 V brushed flywheel-motor envelopes**, two flywheel envelopes and the captive ~25 g cradle trim ballast. "
                  "They exclude external wall adapters, USB charger, relay/fuse/E-stop packaging and the 1.5 m leash (not carried by the robot).")
     lines.append("- Rough rig mass includes the three hip servos + disc servo, six 608ZZ bearings, guide rods, printed rig/tray/legs "
                  "and the 1.3 kg dummy block; it excludes the external supply/leash.\n")
@@ -286,13 +298,23 @@ def write_mass_report(res, summary):
         lines.append(f"- **{key.replace('_', ' ')}**: " +
                      ", ".join(f"{mat} {grams:.1f} g" for mat, grams in m[key]["printed_mass_g_by_material"].items()))
     lines.append("")
-    lines.append("### Tilt cradle group (cradle + camera mount + trigger servo + camera/LED refs + blaster ref)\n")
+    lines.append("### Tilt cradle group (cradle + launcher mount + feed servo + camera/LED refs + 2 motors + 2 flywheels + trim ballast)\n")
     tc = m["tilt_cradle_group"]
     lines.append(f"- Mass `{tc['mass_g']}` g; COM (Y,Z) = `{tc['com_yz_mm']}` mm; tilt axis at `{tc['tilt_axis_yz_mm']}` mm; "
                  f"distance `{tc['distance_from_tilt_axis_mm']}` mm (target ≤ 15 mm) → "
                  f"`{'within target' if tc['within_15mm_target'] else 'OUTSIDE target'}`; trim ballast used `{tc['trim_ballast_mass_used_g']}` g.")
-    lines.append("- The 200 g base plate is intentionally not part of the cradle group; the cradle counterweight pocket is only for optional "
-                 "small trim ballast if the assembled blaster/trigger/camera COM moves outside 15 mm.\n")
+    lines.append("- The 200 g base plate is intentionally not part of the cradle group; the former stock-blaster bookkeeping envelope has been "
+                 "replaced by the lighter twin-motor/flywheel launcher and a captive steel trim ballast box in the rear pocket keeps the cradle-group COM "
+                 "within 15 mm of the tilt axis. Weigh/balance the real assembly before any powered tilt or firing.\n")
+    lines.append("## Launcher geometry summary (planning geometry only, not a firing test)\n")
+    lines.append(f"- Assumed foam dart: Ø`{g['launcher_dart_diameter_mm']}` × `{g.get('launcher_dart_length_mm', 72.0)}` mm (standard foam-dart class only).")
+    lines.append(f"- Two counter-rotating flywheel envelopes Ø26 × 9 mm at X=`{res['sweeps']['launcher']['flywheel_centres_x_mm']}` mm, "
+                 f"axis Y=`{res['sweeps']['launcher']['flywheel_axis_y_mm']}` / Z=`{res['sweeps']['launcher']['flywheel_axis_z_mm']}` mm "
+                 f"(firing axis on tilt axis), dry gap `{res['sweeps']['launcher']['flywheel_gap_mm']}` mm → "
+                 f"`{res['sweeps']['launcher']['dart_compression_mm']}` mm planned foam compression.")
+    lines.append(f"- Wheel outer width ±`{res['sweeps']['launcher']['wheel_outer_half_width_mm']}` mm vs aperture half-width "
+                 f"`{res['sweeps']['launcher']['front_aperture_half_width_mm']}` mm; dart channel (X±6.35, Z±6.35) checked clear of printed parts "
+                 f"and non-flywheel refs from Y0 to Y100. **RPM, nip force, feed timing and actual foam-dart launch remain UNRUN.**\n")
     lines.append("## Reference component masses used (bookkeeping values)\n")
     lines.append("| Reference | Category | Mass (g) | Note |")
     lines.append("|---|---|---:|---|")
@@ -306,15 +328,19 @@ def write_mass_report(res, summary):
             lines.append(f"| `{r.name}` | {r.category} | {r.mass_g:.1f} | {r.note} |")
     lines.append("")
     lines.append("## Reference counts\n")
-    lines.append(f"- Stationary: {rc['stationary_servos_total']} servos (3× MG996R + 2× SG90) plus pan/tilt/trigger; "
+    lines.append(f"- Stationary: {rc['stationary_servos_total']} servos (3× MG996R pan/tilt/feed + 2× SG90 wings), "
+                 f"{rc['stationary_launcher_motors']}× launcher motors, {rc['stationary_flywheels']}× flywheels; "
                  f"categories `{rc['stationary_refs']}`.")
     lines.append(f"- Walking: {rc['walking_servos_total']} servos = {rc['walking_mg996r']}× MG996R + "
-                 f"{rc['walking_sg90']}× SG90; categories `{rc['walking_refs']}`.")
+                 f"{rc['walking_sg90']}× SG90; {rc['walking_launcher_motors']}× launcher motors, "
+                 f"{rc['walking_flywheels']}× flywheels; categories `{rc['walking_refs']}`.")
     lines.append("")
     lines.append("## Checks included in `cad/verification.json`\n")
     lines.append("- BRep validity/single-solid/bed-fit for every printable STL; STL watertightness/winding/volume.")
     lines.append("- Static part-part, reference-part and reference-reference clearances for stationary, walking and rough rig.")
-    lines.append("- Tilt sweep −10°/0°/+20° (cradle, camera mount, trigger servo, camera/LED refs, blaster envelope) vs shell/yoke/turntable/base/apron/wings.")
+    lines.append("- Tilt sweep −10°/0°/+20° (cradle, launcher mount, camera mount, feed servo, camera/LED refs, 2 launcher motors, 2 flywheels, trim ballast) vs shell/yoke/turntable/base/apron/wings.")
+    lines.append("- Launcher planning check: 11.6 mm dry wheel gap vs 12.7 mm foam dart, wheel envelope inside front aperture, firing axis on tilt axis, and central dart channel clear of printed parts/non-flywheel refs.")
+    lines.append("- Static clearance checks include flywheel/motor/driver/feed-servo reference envelopes vs printed parts and each other.")
     lines.append("- Pan sweep ±80° of upper assembly vs base/legs/apron.")
     lines.append("- Wing closed/open vs shell, tilt servo and wing-servo refs; walking hip leg ±35° swing vs base/other legs/rods.")
     lines.append("- Belly-disc stowed/extended and crank/link kinematic collision checks; guide-rod engagement and lifted-height calculation.")

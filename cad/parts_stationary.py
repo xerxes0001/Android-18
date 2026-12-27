@@ -317,10 +317,12 @@ def cradle():
     Sweep-safe design for tilt -10..+20 deg about Z=205: the side walls follow
     the shell inner envelope with clearance, the floor is trimmed at the rear
     to stay above the yoke base at +20 deg, and the counterweight pocket is a
-    shallow open-front pod behind the blaster envelope (Y <= -50.4).  The
-    bridge at Z242-248 carries the trigger MG996R and the camera mount.
+    shallow open-front pod behind the launcher (Y <= -50.4).  The bridge at
+    Z242-248 carries the feed/pusher MG996R and the camera mount; the separate
+    printable launcher_mount bolts to the floor and carries the twin flywheel
+    motors and single-shot dart guide.
     """
-    # Floor supports the blaster envelope Z=150 over Y -30..+70; the front
+    # Floor supports the launcher mount Z=150 over Y -30..+70; the front
     # tapers so it clears the aperture corners when tilted to -10 deg.
     plan = [
         (-32.0, -30.0), (32.0, -30.0), (35.5, -26.5), (35.5, 22.0),
@@ -346,7 +348,7 @@ def cradle():
     ]
     body = body.union(prism_yz(wall_yz, 28.0, 35.5))
     body = body.union(prism_yz(wall_yz, -35.5, -28.0))
-    # Rear counterweight pocket pod: open toward the blaster bay, 1.8 mm rear
+    # Rear counterweight pocket pod: open toward the launcher bay, 1.8 mm rear
     # wall, 2 mm side walls; sweep-safe rear profile (2 mm shell clearance),
     # including relief around the Z=193.5-196.5 shell rib.
     pocket_outer_yz = [
@@ -372,21 +374,73 @@ def cradle():
     ]
     pocket = pocket.cut(prism_yz(cavity_yz, -28.0, 28.0))
     body = body.union(pocket)
-    # Trigger-servo bridge above the blaster envelope (Z=242-248).
+    # Feed/pusher-servo bridge above the launcher bay (Z=242-248).
     body = body.union(box(-35.5, 35.5, -42.0, 8.0, 242.0, 248.0))
     # Side-wall lightening windows (through both walls).
     for cy, cz, rr in ((16.0, 176.0, 9.0), (16.0, 224.0, 7.0), (-18.0, 176.0, 7.0)):
         body = body.cut(cyl_x(cy, cz, rr, -40.0, 40.0))
     # Pivot holes through both side walls at tilt axis Z=205, Y=0.
     body = body.cut(cyl_x(0.0, P.TILT_AXIS_Z, 4.2, -36.5, 36.5))
-    # Trigger-servo M2 mounting holes and wire slot in the bridge.
+    # Feed/pusher-servo M2 mounting holes and pushrod/wire slot in the bridge.
     for x in (-16.0, 16.0):
         for y in (-34.0, -8.0):
             body = body.cut(cyl(x, y, P.M2_CLEAR_D / 2.0, 241.0, 249.0))
     body = body.cut(box(-10.0, 10.0, -24.0, -14.0, 241.0, 249.0))
+    # Four M3 pilot holes in the floor for the bolted launcher_mount foot
+    # (holes are in the 4 mm floor at Y=30/46, X=+/-23.5; see launcher_mount()).
+    for x in (-23.5, 23.5):
+        for y in (30.0, 46.0):
+            body = body.cut(cyl(x, y, P.M3_PILOT_D / 2.0, 145.0, 151.0))
     # Two zip-tie slots across the pocket rear-side walls (ballast retention).
     for sx in (-29.0, 29.0):
         body = body.cut(box(sx - 1.5, sx + 1.5, -60.0, -50.0, 186.0, 190.0))
+    return body
+
+
+@lru_cache(maxsize=1)
+def launcher_mount():
+    """PETG launcher bulkhead, motor bores, dart guide and mounting foot.
+
+    Bolts onto the cradle floor (4x M3 pilot holes at X=+/-23.5, Y=30/46) and
+    holds two 5 V brushed flywheel motors side-by-side behind the wheels.  The
+    open U-channel guides one standard ~72 x 12.7 mm foam dart from the rear
+    (+Y direction) into the counter-rotating wheel nip.  All dimensions are
+    planning assumptions: fit-check the purchased motors, wheels and darts
+    before printing the final part.  The motor can sits in two through-bores
+    (21.2 mm); retain it with printed/printed-or-metal clamp straps and M3
+    screws (straps not modelled) and keep finger guards around the spinning
+    wheel nip.
+    """
+    y0, y1 = P.LAUNCHER_MOUNT_Y0, P.LAUNCHER_MOUNT_Y1
+    hw = P.LAUNCHER_MOUNT_HALF_W
+    x_guide = P.DART_GUIDE_SIDE_OUTER_X
+    # Vertical bulkhead with central dart slot and two motor bores.
+    body = box(-hw, hw, y0, y1, P.LAUNCHER_MOUNT_Z0, P.LAUNCHER_MOUNT_Z1)
+    for sx in (-1.0, 1.0):
+        body = body.cut(cyl_y(sx * P.FLYWHEEL_X, P.FLYWHEEL_AXIS_Z,
+                              P.LAUNCHER_MOUNT_BORE_D / 2.0, y0 - 1.0, y1 + 1.0))
+    body = body.cut(box(-P.LAUNCHER_DART_SLOT_HALF_W, P.LAUNCHER_DART_SLOT_HALF_W,
+                        y0 - 1.0, y1 + 1.0,
+                        P.LAUNCHER_DART_SLOT_Z0, P.LAUNCHER_DART_SLOT_Z1))
+    # Horizontal foot on the cradle floor (Z150) with 4x M3 clearance holes.
+    fhw = P.LAUNCHER_FOOT_HALF_W
+    foot = box(-fhw, fhw, P.LAUNCHER_FOOT_Y0, P.LAUNCHER_FOOT_Y1,
+               P.LAUNCHER_MOUNT_Z0, P.LAUNCHER_FOOT_Z1)
+    for x in (-23.5, 23.5):
+        for y in (30.0, 46.0):
+            foot = foot.cut(cyl(x, y, P.M3_CLEAR_D / 2.0, P.LAUNCHER_MOUNT_Z0 - 1.0,
+                                P.LAUNCHER_FOOT_Z1 + 1.0))
+    body = body.union(foot)
+    # Single-shot U-channel: floor + two side rails from rear Y0 to just
+    # behind the flywheels (Y=63); the dart is pinched by the wheels at Y63.5.
+    floor = box(-x_guide, x_guide, P.DART_GUIDE_Y0, P.DART_GUIDE_Y1,
+                P.DART_GUIDE_FLOOR_Z0, P.DART_GUIDE_FLOOR_Z1)
+    body = body.union(floor)
+    for sx in (-1.0, 1.0):
+        xa, xb = sorted((sx * P.DART_GUIDE_SIDE_INNER_X, sx * x_guide))
+        rail = box(xa, xb, P.DART_GUIDE_Y0, P.DART_GUIDE_Y1,
+                   P.DART_GUIDE_SIDE_Z0, P.DART_GUIDE_SIDE_Z1)
+        body = body.union(rail)
     return body
 
 

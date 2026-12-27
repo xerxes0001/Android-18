@@ -301,15 +301,19 @@ class WalkModelTests(unittest.TestCase):
         out = h.run_until(lambda o: o.walk_state == "swing_air")
         self.assertEqual(out.shots_fired, 0)
         h.step(dt=10, fire=True)  # raw press, debounce
-        out = h.step(dt=40, fire=True)  # debounced press fires
-        self.assertTrue(out.trigger_pulled)
-        self.assertEqual(out.shots_fired, 1)
+        out = h.step(dt=40, fire=True)  # debounced press starts spin-up
+        self.assertEqual(out.launch_phase, "spinup")
+        self.assertTrue(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.shots_fired, 0)
         self.assertIn(out.walk_state, ("swing_air", "disc_up", "push"))
-        # Keep firing button held: walk finishes normally, no extra shot.
+        # Keep firing button held: launch completes once, walk finishes normally.
         out = h.run_until(lambda o: o.walk_step_count == 1, fire=True)
         self.assertEqual(out.shots_fired, 1)
         self.assertEqual(out.walk_state, "idle")
-        self.assertFalse(out.trigger_pulled)
+        self.assertFalse(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.launch_phase, "idle")
 
     def test_network_walk_field_has_no_arm_or_fire_effect(self):
         h = WalkHarness()

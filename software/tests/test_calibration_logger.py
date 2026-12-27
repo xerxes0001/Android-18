@@ -144,6 +144,11 @@ class LoggerTests(unittest.TestCase):
                 model.receive_heartbeat(80)
                 out = model.tick(80, arm_switch=True, fire_raw=True)
                 log.log_controller_step(80, out)
+                self.assertEqual(out.launch_phase, "spinup")
+                model.receive_heartbeat(430)
+                out = model.tick(430, arm_switch=True, fire_raw=True)
+                log.log_controller_step(430, out)
+                self.assertEqual(out.launch_phase, "feed")
             shots = list(csv.reader((Path(td) / "shots.csv").open()))
             self.assertEqual(len(shots), 2)
 

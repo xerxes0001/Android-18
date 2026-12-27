@@ -7,7 +7,8 @@ through the safety and walking scenarios that matter for a demo:
 * physical ARM off->on cycle with a fresh heartbeat;
 * rejection of network commands carrying forbidden arm/fire keys (top-level
   and nested), with no change to armed/shot state;
-* physical FIRE press -> one 250 ms trigger pull, hold does not repeat;
+* physical FIRE press -> one spin-up -> feed-pulse -> retract/coast launch
+  sequence with counter-rotating flywheels, hold does not repeat;
 * manual-only forward and turn-left walking steps, with aim updates accepted
   while the legs are moving;
 * heartbeat loss in mid-swing -> settle on the belly disc + disarm, recovery
@@ -34,9 +35,12 @@ from typing import Any, Iterable
 
 from . import protocol, sim
 from .controller_model import (
+    FEED_PULSE_MS,
     FIRE_DEBOUNCE_MS,
-    FIRE_PULL_MS,
+    FLYWHEEL_COAST_MS,
+    FLYWHEEL_SPINUP_MS,
     HEARTBEAT_TIMEOUT_MS,
+    LAUNCH_TOTAL_MS,
     WALK_DISC_MS,
     WALK_HIP_DEG,
     WALK_HIP_MOVE_MS,
@@ -343,7 +347,9 @@ def run_showcase(
         "t_ms": rig.now_ms,
         "state": out.state,
         "armed": out.armed,
-        "trigger_pulled": out.trigger_pulled,
+        "flywheel_on": out.flywheel_on,
+        "feed_active": out.feed_active,
+        "launch_phase": out.launch_phase,
         "shots_fired": out.shots_fired,
         "link_fresh": out.link_fresh,
         "heartbeat_fault": out.heartbeat_fault,
@@ -354,13 +360,15 @@ def run_showcase(
         (
             out.state == "DISARMED"
             and not out.armed
-            and not out.trigger_pulled
+            and not out.flywheel_on
+            and not out.feed_active
+            and out.launch_phase == "idle"
             and out.shots_fired == 0
             and not out.link_fresh
             and out.heartbeat_fault
             and out.freeze_aim
         ),
-        "high ARM + held FIRE at boot with no heartbeat stays DISARMED and frozen",
+        "high ARM + held FIRE at boot with no heartbeat stays DISARMED, launcher idle and frozen",
     )
 
     # 2. Fresh heartbeat, ARM low then ARM rising -> ARMED.
@@ -414,66 +422,146 @@ def run_showcase(
         "top-level fire and nested trigger frames raise ForbiddenKeyError; seq/state unchanged",
     )
 
-    # 4. Physical FIRE: one press -> one 250 ms trigger pull; hold never repeats.
+    # 4. Physical FIRE: one press starts one latched twin-flywheel launch:
+    #    spinup -> feed pulse -> retract/coast -> idle; holding never repeats.
     out = rig.tick(40, fire=True)  # t=200: raw press, debounce starts
     debounce_raw = {
         "t_ms": rig.now_ms,
-        "trigger_pulled": out.trigger_pulled,
+        "launch_phase": out.launch_phase,
+        "flywheel_on": out.flywheel_on,
+        "feed_active": out.feed_active,
         "shots_fired": out.shots_fired,
     }
     out = rig.tick(FIRE_DEBOUNCE_MS, fire=True)  # t=230: debounced edge
     fire_start_ms = rig.now_ms
     fire_edge = {
         "t_ms": rig.now_ms,
-        "trigger_pulled": out.trigger_pulled,
-        "trigger_remaining_ms": out.trigger_remaining_ms,
+        "launch_phase": out.launch_phase,
+        "flywheel_on": out.flywheel_on,
+        "feed_active": out.feed_active,
+        "launch_remaining_ms": out.launch_remaining_ms,
         "shots_fired": out.shots_fired,
     }
-    held_samples: list[dict[str, Any]] = []
-    for _ in range(5):
-        out = rig.tick(50, fire=True)
-        held_samples.append(
+    phase_entries = [{"phase": out.launch_phase, "t_rel_ms": 0, "shots": out.shots_fired}]
+    phase_order = [out.launch_phase]
+    last_phase = out.launch_phase
+    flywheel_always_on_during_launch = bool(out.flywheel_on)
+    feed_ever_active = bool(out.feed_active)
+    feed_only_during_feed_phase = True
+    feed_start_shots = 0 if out.launch_phase != "feed" else out.shots_fired
+    for _ in range(200):
+        out = rig.tick(10, fire=True)
+        active = out.launch_phase != "idle"
+        if active and not out.flywheel_on:
+            flywheel_always_on_during_launch = False
+        if out.feed_active:
+            feed_ever_active = True
+        if out.feed_active != (out.launch_phase == "feed"):
+            feed_only_during_feed_phase = False
+        if not active and out.flywheel_on:
+            flywheel_always_on_during_launch = False
+        if out.launch_phase != last_phase:
+            phase_entries.append(
+                {
+                    "phase": out.launch_phase,
+                    "t_rel_ms": rig.now_ms - fire_start_ms,
+                    "shots": out.shots_fired,
+                }
+            )
+            phase_order.append(out.launch_phase)
+            if out.launch_phase == "feed":
+                feed_start_shots = out.shots_fired
+            last_phase = out.launch_phase
+        if out.launch_phase == "idle" and rig.now_ms > fire_start_ms:
+            break
+    else:
+        raise AssertionError("physical FIRE launch sequence did not finish")
+    launch_end_ms = rig.now_ms
+    # Keep FIRE held well past completion: no repeat/stacked launch.
+    held_idle_samples = []
+    for _ in range(30):
+        out = rig.tick(10, fire=True)
+        held_idle_samples.append(
             {
                 "t_ms": rig.now_ms,
-                "trigger_pulled": out.trigger_pulled,
-                "trigger_remaining_ms": out.trigger_remaining_ms,
+                "launch_phase": out.launch_phase,
+                "flywheel_on": out.flywheel_on,
+                "feed_active": out.feed_active,
                 "shots_fired": out.shots_fired,
             }
         )
-    fire_end_ms = next(
-        sample["t_ms"] for sample in held_samples if not sample["trigger_pulled"]
-    )
-    pulse_ms = fire_end_ms - fire_start_ms
     # Release FIRE and let the 30 ms debounce settle before walking.
     rig.tick(10, fire=False)
     out = rig.tick(FIRE_DEBOUNCE_MS, fire=False)
+    entry_by_phase = {entry["phase"]: entry for entry in phase_entries}
+    spinup_ms = (
+        entry_by_phase["feed"]["t_rel_ms"] - entry_by_phase["spinup"]["t_rel_ms"]
+        if "feed" in entry_by_phase and "spinup" in entry_by_phase
+        else 0
+    )
+    feed_pulse_ms = (
+        entry_by_phase["coast"]["t_rel_ms"] - entry_by_phase["feed"]["t_rel_ms"]
+        if "coast" in entry_by_phase and "feed" in entry_by_phase
+        else 0
+    )
+    coast_ms = (
+        entry_by_phase["idle"]["t_rel_ms"] - entry_by_phase["coast"]["t_rel_ms"]
+        if "idle" in entry_by_phase and "coast" in entry_by_phase
+        else 0
+    )
+    total_launch_ms = launch_end_ms - fire_start_ms
     physical_fire = {
         "raw_press_t_ms": debounce_raw["t_ms"],
         "debounced_edge_t_ms": fire_edge["t_ms"],
-        "trigger_started": fire_edge["trigger_pulled"],
-        "initial_trigger_remaining_ms": fire_edge["trigger_remaining_ms"],
-        "trigger_pull_ms": pulse_ms,
-        "held_samples": held_samples,
+        "launch_started": fire_edge["flywheel_on"] and fire_edge["launch_phase"] == "spinup",
+        "initial_launch_remaining_ms": fire_edge["launch_remaining_ms"],
+        "launch_phase_order": phase_order,
+        "phase_entries": phase_entries,
+        "flywheel_spinup_ms": spinup_ms,
+        "feed_pulse_ms": feed_pulse_ms,
+        "flywheel_coast_ms": coast_ms,
+        "total_launch_ms": total_launch_ms,
+        "shots_before_feed_phase": fire_edge["shots_fired"],
+        "shots_at_feed_start": feed_start_shots,
+        "feed_active_seen": feed_ever_active,
+        "feed_active_only_during_feed_phase": feed_only_during_feed_phase,
+        "flywheel_on_through_active_sequence": flywheel_always_on_during_launch,
+        "held_idle_samples": len(held_idle_samples),
         "shots_after_press": out.shots_fired,
         "hold_did_not_repeat": all(
-            sample["shots_fired"] == 1 for sample in held_samples
+            sample["launch_phase"] == "idle"
+            and not sample["flywheel_on"]
+            and not sample["feed_active"]
+            and sample["shots_fired"] == 1
+            for sample in held_idle_samples
         ),
         "fire_released_t_ms": rig.now_ms,
     }
     check(
-        "physical_fire_one_press_one_250ms_pull",
+        "physical_fire_one_press_one_flywheel_launch_sequence",
         (
-            not debounce_raw["trigger_pulled"]
+            not debounce_raw["flywheel_on"]
+            and not debounce_raw["feed_active"]
             and debounce_raw["shots_fired"] == 0
-            and fire_edge["trigger_pulled"]
-            and fire_edge["trigger_remaining_ms"] == FIRE_PULL_MS
-            and fire_edge["shots_fired"] == 1
-            and pulse_ms == FIRE_PULL_MS
-            and all(sample["shots_fired"] == 1 for sample in held_samples)
-            and not held_samples[-1]["trigger_pulled"]
+            and fire_edge["launch_phase"] == "spinup"
+            and fire_edge["flywheel_on"]
+            and not fire_edge["feed_active"]
+            and fire_edge["launch_remaining_ms"] == LAUNCH_TOTAL_MS
+            and fire_edge["shots_fired"] == 0
+            and phase_order == ["spinup", "feed", "coast", "idle"]
+            and spinup_ms == FLYWHEEL_SPINUP_MS
+            and feed_pulse_ms == FEED_PULSE_MS
+            and coast_ms == FLYWHEEL_COAST_MS
+            and total_launch_ms == LAUNCH_TOTAL_MS
+            and fire_edge["shots_fired"] == 0
+            and feed_start_shots == 1
+            and feed_ever_active
+            and feed_only_during_feed_phase
+            and flywheel_always_on_during_launch
+            and physical_fire["hold_did_not_repeat"]
             and out.shots_fired == 1
         ),
-        "debounced physical press starts exactly one 250 ms pull; holding does not repeat",
+        "debounced physical press runs exactly one 350 ms spinup -> 250 ms feed pulse -> 150 ms retract/coast; one shot; hold does not repeat",
     )
 
     # 5. Forward walking step with pan/tilt update accepted mid-walk.
@@ -555,7 +643,9 @@ def run_showcase(
         "walk_moving_hips": list(out.walk_moving_hips),
         "hip_targets": {hip: deg for hip, deg in out.walk_hip_targets},
         "steps": out.walk_step_count,
-        "trigger_pulled": out.trigger_pulled,
+        "flywheel_on": out.flywheel_on,
+        "feed_active": out.feed_active,
+        "launch_phase": out.launch_phase,
     }
     check(
         "heartbeat_loss_mid_step_settles_on_disc",
@@ -569,7 +659,9 @@ def run_showcase(
             and link_loss["heartbeat_fault"]
             and link_loss["freeze_aim"]
             and link_loss["steps"] == mid_swing["steps"] == 2
-            and not link_loss["trigger_pulled"]
+            and not link_loss["flywheel_on"]
+            and not link_loss["feed_active"]
+            and link_loss["launch_phase"] == "idle"
         ),
         "heartbeat loss (>300 ms) in swing_air freezes hips, holds disc down, disarms",
     )
@@ -657,7 +749,9 @@ def run_showcase(
         "walk_disc_down": out.walk_disc_down,
         "walk_moving_hips": list(out.walk_moving_hips),
         "freeze_aim": out.freeze_aim,
-        "trigger_pulled": out.trigger_pulled,
+        "flywheel_on": out.flywheel_on,
+        "feed_active": out.feed_active,
+        "launch_phase": out.launch_phase,
         "steps": out.walk_step_count,
     }
     out = rig.tick(10, estop=False)
@@ -692,7 +786,9 @@ def run_showcase(
             and estop_press["walk_disc_down"]
             and estop_press["walk_moving_hips"] == []
             and estop_press["freeze_aim"]
-            and not estop_press["trigger_pulled"]
+            and not estop_press["flywheel_on"]
+            and not estop_press["feed_active"]
+            and estop_press["launch_phase"] == "idle"
             and estop_press["steps"] == 3
             and estop_released["state"] == "DISARMED"
             and estop_released["estop_latched"]
@@ -772,7 +868,10 @@ def run_showcase(
         "reference_constants": {
             "heartbeat_timeout_ms": HEARTBEAT_TIMEOUT_MS,
             "fire_debounce_ms": FIRE_DEBOUNCE_MS,
-            "fire_pull_ms": FIRE_PULL_MS,
+            "flywheel_spinup_ms": FLYWHEEL_SPINUP_MS,
+            "feed_pulse_ms": FEED_PULSE_MS,
+            "flywheel_coast_ms": FLYWHEEL_COAST_MS,
+            "launch_total_ms": LAUNCH_TOTAL_MS,
             "walk_disc_ms": WALK_DISC_MS,
             "walk_hip_move_ms": WALK_HIP_MOVE_MS,
             "walk_stagger_ms": WALK_STAGGER_MS,
@@ -858,7 +957,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         "- physical ARM off→on cycle with fresh heartbeat;",
         "- network commands with forbidden `fire`/`trigger` keys are rejected at top level and "
         "nested, without changing armed/shot state;",
-        "- one physical FIRE press = one 250 ms trigger pull, holding does not repeat;",
+        "- one physical FIRE press = one flywheel spin-up (350 ms) → feed pusher pulse (250 ms) → "
+        "retract/coast (150 ms) sequence; holding does not repeat;",
         "- manual forward and turn-left steps: `disc_down → swing_air → disc_up → push → idle`, "
         "with aim updates accepted while the legs move;",
         "- heartbeat loss (>300 ms) mid-swing settles on the belly disc, disarms and freezes hips; "
@@ -943,10 +1043,14 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         f"- Raw press at **{fire['raw_press_t_ms']} ms**; debounced edge at "
         f"**{fire['debounced_edge_t_ms']} ms**.",
-        f"- Trigger pulse length: **{fire['trigger_pull_ms']} ms** "
-        f"(requested initial remaining: {fire['initial_trigger_remaining_ms']} ms).",
-        f"- Shots fired after press and full hold: **{fire['shots_after_press']}**; "
-        f"hold did not repeat: **{fire['hold_did_not_repeat']}**.",
+        f"- Launch phase order: **{' → '.join(fire['launch_phase_order'])}**; "
+        f"spin-up **{fire['flywheel_spinup_ms']} ms**, feed pulse **{fire['feed_pulse_ms']} ms**, "
+        f"retract/coast **{fire['flywheel_coast_ms']} ms** (total **{fire['total_launch_ms']} ms**; "
+        f"initial remaining **{fire['initial_launch_remaining_ms']} ms**).",
+        f"- Flywheel motors on through the active sequence: **{fire['flywheel_on_through_active_sequence']}**; "
+        f"feed active only during feed phase: **{fire['feed_active_only_during_feed_phase']}**.",
+        f"- Shots counted at feed start: **{fire['shots_at_feed_start']}**; shots after press and full hold: "
+        f"**{fire['shots_after_press']}**; hold did not repeat: **{fire['hold_did_not_repeat']}**.",
         "",
         "## Network guard reference result",
         "",
@@ -1001,7 +1105,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         "## What remains unverified",
         "",
         "Firmware compilation/flashing, ESP32 timing, UDP/Wi-Fi/MJPEG behavior, PCA9685/servo "
-        "outputs, real trigger measurement, E-stop/ARM hardware cuts, current/thermal margins, "
+        "outputs, real motor/flywheel spin-up/RPM/launch, dart feed/pusher linkage, E-stop/ARM "
+        "hardware cuts, dual-motor current/thermal margins, "
         "camera FOV through the shell slit, printed fits, walking speed/turn/slip, over-centre "
         "hold and the 1.3 kg rough-rig gate are all **UNRUN** here. Track them in "
         "[`OPEN_ISSUES.md`](OPEN_ISSUES.md).",

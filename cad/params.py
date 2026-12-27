@@ -95,7 +95,7 @@ def shell_radii(z: float, inset: float = 0.0) -> tuple[float, float]:
     return max(0.5, rx - inset), max(0.5, ry - inset)
 
 
-# Front service aperture (for the tilting blaster/eye cradle).
+# Front service aperture (for the tilting launcher/eye cradle).
 APERTURE_W = 78.0
 APERTURE_Z0 = 134.0
 APERTURE_Z1 = 265.0
@@ -122,14 +122,59 @@ WING_HINGE_Y = -48.5
 WING_OPEN_DEG = 23.8     # tuned by check to put open width near 210 mm
 WING_CLOSED_MAX_X = 75.0 + WING_OFFSET_OUTER
 
-# --- cradle / blaster / yoke ---------------------------------------------
+# --- cradle / twin-motor flywheel launcher / yoke -------------------------
 CRADLE_W = 71.0
 CRADLE_HALF_W = CRADLE_W / 2.0
-BLASTER_ENV = (-22.5, 22.5, -50.0, 90.0, 150.0, 240.0)  # x0,x1,y0,y1,z0,z1
 COUNTERWEIGHT_ZONE = (-16.0, 16.0, -65.0, -49.0, 168.0, 222.0)
-TRIGGER_SERVO_ZONE = (-20.5, 20.5, -35.0, 1.0, 248.0, 268.0)
+FEED_SERVO_ZONE = (-20.5, 20.5, -35.0, 1.0, 248.0, 268.0)
 EYE_MODULE_Y = 24.0
 EYE_MODULE_Z = EYE_Z
+
+# --- twin-motor counter-rotating flywheel launcher (ASSUMPTIONS) ----------
+# Foam dart / pellet only: standard ~72 x 12.7 mm foam dart.  The two printed
+# or moulded flywheels sit side-by-side on +Y axes, one each side of X=0, with
+# a slightly smaller dry gap than the dart so the spinning rims pinch and
+# accelerate the dart along +Y.  All dimensions below are planning envelopes
+# and must be replaced with measured motor/flywheel/dart dimensions.
+DART_D = 12.7
+DART_LENGTH = 72.0
+FLYWHEEL_OD = 26.0
+FLYWHEEL_R = FLYWHEEL_OD / 2.0
+FLYWHEEL_WIDTH = 9.0
+FLYWHEEL_GAP = 11.6                 # 1.1 mm compression on a 12.7 mm foam dart
+FLYWHEEL_X = FLYWHEEL_GAP / 2.0 + FLYWHEEL_R  # 18.8 mm from centreline
+FLYWHEEL_AXIS_Z = TILT_AXIS_Z       # firing axis on tilt axis Z=205
+FLYWHEEL_Y0 = 63.5
+FLYWHEEL_Y1 = FLYWHEEL_Y0 + FLYWHEEL_WIDTH
+FLYWHEEL_AXIS_Y = (FLYWHEEL_Y0 + FLYWHEEL_Y1) / 2.0
+MOTOR_BODY_D = 20.0                 # 130/180-class brushed DC motor reference envelope
+MOTOR_BODY_L = 22.0
+MOTOR_Y0 = 41.0
+MOTOR_Y1 = MOTOR_Y0 + MOTOR_BODY_L
+MOTOR_BODY = (MOTOR_BODY_D, MOTOR_BODY_L)
+LAUNCHER_MOUNT_Y0 = 38.0
+LAUNCHER_MOUNT_Y1 = 42.0
+LAUNCHER_MOUNT_HALF_W = 30.5
+LAUNCHER_MOUNT_Z0 = 150.0
+LAUNCHER_MOUNT_Z1 = 222.0
+LAUNCHER_MOUNT_BORE_D = 21.2        # 0.6 mm radial clearance around 20 mm motor can
+LAUNCHER_DART_SLOT_HALF_W = 7.0
+LAUNCHER_DART_SLOT_Z0 = 198.3
+LAUNCHER_DART_SLOT_Z1 = 211.7
+LAUNCHER_FOOT_HALF_W = 27.5
+LAUNCHER_FOOT_Y0 = 25.0
+LAUNCHER_FOOT_Y1 = 50.0
+LAUNCHER_FOOT_Z1 = 153.0
+DART_GUIDE_Y0 = 0.0
+DART_GUIDE_Y1 = 63.0
+DART_GUIDE_SIDE_INNER_X = DART_D / 2.0 + 0.45   # 0.45 mm radial clearance
+DART_GUIDE_SIDE_OUTER_X = 8.3
+DART_GUIDE_FLOOR_Z0 = 197.5
+DART_GUIDE_FLOOR_Z1 = 198.5
+DART_GUIDE_SIDE_Z0 = 198.5
+DART_GUIDE_SIDE_Z1 = 211.5
+TRIM_BALLAST_ZONE = (-22.0, 22.0, -52.0, -44.0, 197.0, 206.0)
+TRIM_BALLAST_MASS_G = 24.9          # calculated lead/steel bookkeeping trim in rear pocket
 
 YOKE_BASE_R = 40.0
 YOKE_BASE_Z0 = 130.0
@@ -234,6 +279,7 @@ WS2812_RING_OD = 28.0
 WS2812_RING_ID = 18.0
 RELAY_MODULE = (34.0, 25.0, 18.0)
 PCA9685_BOARD = (62.0, 25.0, 12.0)
+MOTOR_DRIVER_BOARD = (32.0, 18.0, 8.0)
 BUCK_LED_SHIFTER = (20.0, 15.0, 8.0)
 BALLAST_PLATE_R = 60.5
 BALLAST_PLATE_T = 3.0

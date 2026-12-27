@@ -6,19 +6,25 @@ executable proof of the safety rules:
 * Boot disarmed; an ARM switch that is already high at boot does not arm.
   Arming requires a physical ARM off->on transition while the E-stop is
   released and the link heartbeat is fresh.
-* E-stop press latches ESTOP, disarms and drops the trigger immediately.
-  After release the controller stays disarmed until ARM is cycled off->on.
-* Heartbeat loss (>300 ms without a valid heartbeat) freezes aim, drops the
-  trigger and blocks arming/firing until a heartbeat returns *and* ARM is
-  cycled off->on.
-* The trigger MG996R is driven only by the physical FIRE button: a debounced
-  released->pressed edge while ARMED with a fresh heartbeat, no E-stop/fault.
-  One press produces exactly one 250 ms pull; holding never repeats.  If ARM
-  rises while FIRE is held (or FIRE is pressed on the arming tick), FIRE must
-  be released before a new press can fire.
+* E-stop press latches ESTOP, disarms and immediately cuts the flywheel motors
+  and feed/pusher servo.  After release the controller stays disarmed until
+  ARM is cycled off->on.
+* Heartbeat loss (>300 ms without a valid heartbeat) freezes aim, cuts the
+  flywheel motors/feed pusher and blocks arming/firing until a heartbeat
+  returns *and* ARM is cycled off->on.
+* The twin counter-rotating flywheel motors and feed/pusher MG996R are driven
+  only by the physical FIRE button: a debounced released->pressed edge while
+  ARMED with a fresh heartbeat and no E-stop/fault starts one fixed sequence:
+  spin-up (motors only) -> feed pulse (motors + pusher) -> retract/coast
+  (pusher released, motors still spinning) -> idle (motors off).  One press
+  produces exactly one sequence; holding never repeats, and a new press while
+  a sequence is still active is ignored.  If ARM rises while FIRE is held (or
+  FIRE is pressed on the arming tick), FIRE must be released before a new
+  press can fire.  E-stop, heartbeat loss or ARM loss aborts the sequence
+  immediately (motors off, pusher rest).
 * Network commands can only set mode/aim/flaps.  There is no network arm or
   fire path: forbidden keys are rejected and the controller methods that
-  consume network data cannot touch armed/trigger/shots state.
+  consume network data cannot touch armed/launch/shots state.
 """
 
 from __future__ import annotations
@@ -34,8 +40,17 @@ from .protocol import (
 )
 
 HEARTBEAT_TIMEOUT_MS = 300
-FIRE_PULL_MS = 250
 FIRE_DEBOUNCE_MS = 30
+# Twin-motor flywheel launcher reference timings (planning assumptions; tune on
+# the real 5 V motors/flywheel/dart/feed linkage; physical tests are UNRUN).
+FLYWHEEL_SPINUP_MS = 350
+FEED_PULSE_MS = 250
+FLYWHEEL_COAST_MS = 150
+LAUNCH_TOTAL_MS = FLYWHEEL_SPINUP_MS + FEED_PULSE_MS + FLYWHEEL_COAST_MS
+LAUNCH_IDLE = "idle"
+LAUNCH_SPINUP = "spinup"
+LAUNCH_FEED = "feed"
+LAUNCH_COAST = "coast"
 
 # --- Phase 2 walking reference model --------------------------------------
 WALK_DIRECTIONS = ("forward", "back", "turn_left", "turn_right")
@@ -58,7 +73,7 @@ STATE_DISARMED = "DISARMED"
 STATE_ARMED = "ARMED"
 STATE_ESTOP = "ESTOP"
 
-FIRE_TRIGGER_SOURCE = "physical_button_only"
+FIRE_SOURCE = "physical_button_only"
 
 
 @dataclass(frozen=True)
@@ -68,8 +83,10 @@ class ControllerOutput:
     now_ms: int
     state: str
     armed: bool
-    trigger_pulled: bool
-    trigger_remaining_ms: int
+    flywheel_on: bool
+    feed_active: bool
+    launch_phase: str
+    launch_remaining_ms: int
     shots_fired: int
     mode: str
     pan_target: float | None
@@ -310,13 +327,20 @@ class ControllerModel:
         self,
         *,
         heartbeat_timeout_ms: int = HEARTBEAT_TIMEOUT_MS,
-        fire_pull_ms: int = FIRE_PULL_MS,
+        flywheel_spinup_ms: int = FLYWHEEL_SPINUP_MS,
+        feed_pulse_ms: int = FEED_PULSE_MS,
+        flywheel_coast_ms: int = FLYWHEEL_COAST_MS,
         debounce_ms: int = FIRE_DEBOUNCE_MS,
     ):
-        if heartbeat_timeout_ms <= 0 or fire_pull_ms <= 0:
-            raise ValueError("timeouts must be positive")
+        if heartbeat_timeout_ms <= 0 or flywheel_spinup_ms <= 0 or feed_pulse_ms <= 0 or flywheel_coast_ms < 0:
+            raise ValueError("timeouts must be positive (coast may be zero)")
+        if debounce_ms < 0:
+            raise ValueError("debounce_ms must be >= 0")
         self.heartbeat_timeout_ms = heartbeat_timeout_ms
-        self.fire_pull_ms = fire_pull_ms
+        self.flywheel_spinup_ms = flywheel_spinup_ms
+        self.feed_pulse_ms = feed_pulse_ms
+        self.flywheel_coast_ms = flywheel_coast_ms
+        self.launch_total_ms = flywheel_spinup_ms + feed_pulse_ms + flywheel_coast_ms
         self.fire_debouncer = FireButtonDebouncer(debounce_ms)
 
         self._last_now_ms: int | None = None
@@ -326,7 +350,8 @@ class ControllerModel:
         self._arm_prev: bool | None = None
         self._armed = False
         self._estop_latched = False
-        self._trigger_until_ms: int | None = None
+        self._launch_start_ms: int | None = None
+        self._launch_shot_counted = False
         self._shots_fired = 0
         self._fire_prev_stable = False
         self._fire_release_required = False
@@ -356,7 +381,7 @@ class ControllerModel:
 
         This is the *only* consumer of network command data.  It rejects
         forbidden keys before touching any state and never changes arm,
-        E-stop, trigger, heartbeat or shot state.  Walking requests are
+        E-stop, launcher, heartbeat or shot state.  Walking requests are
         accepted only in manual mode and are edge-triggered (none->direction).
         """
         reject_forbidden_keys(command)
@@ -417,11 +442,12 @@ class ControllerModel:
         )
         self._heartbeat_fault = not link_fresh
 
-        # 1. E-stop latches and immediately forces safe state.
+        # 1. E-stop latches and immediately forces safe state / cuts launch.
         if estop_pressed:
             self._estop_latched = True
             self._armed = False
-            self._trigger_until_ms = None
+            self._launch_start_ms = None
+            self._launch_shot_counted = False
             self._fire_release_required = False
 
         # 2. Debounce physical FIRE button.
@@ -443,39 +469,66 @@ class ControllerModel:
         elif not arm_now:
             self._armed = False
 
-        # 4. Heartbeat loss / E-stop force disarmed and drop trigger now.
+        # 4. Heartbeat loss / E-stop force disarmed; any loss of ARM/link/
+        #    E-stop aborts an active launch sequence immediately.
         if estop_pressed or not link_fresh:
             self._armed = False
-            self._trigger_until_ms = None
+        if estop_pressed or not link_fresh or not self._armed:
+            self._launch_start_ms = None
+            self._launch_shot_counted = False
 
-        # 5. Trigger pull timeout (exact 250 ms window).
-        if self._trigger_until_ms is not None and now_ms >= self._trigger_until_ms:
-            self._trigger_until_ms = None
-
-        # 6. Physical FIRE handling (only when armed + fresh + no E-stop).
+        # 5. Physical FIRE handling (only when armed + fresh + no E-stop):
+        #    a new debounced edge starts one latched launch sequence if idle.
         if not self._armed:
             self._fire_release_required = False
+            self._launch_start_ms = None
+            self._launch_shot_counted = False
         else:
             if not fire_debounced:
                 self._fire_release_required = False
             elif self._fire_release_required:
                 pass  # held from before/during arming: wait for a release
             elif fire_debounced and not self._fire_prev_stable:
-                # New debounced press edge.  Ignore if a pull is still active
-                # so one press can never extend/stack a pull.
-                if self._trigger_until_ms is None:
-                    self._trigger_until_ms = now_ms + self.fire_pull_ms
-                    self._shots_fired += 1
+                # New debounced press edge.  Ignore if a launch is still
+                # active so one press can never stack/extend a sequence.
+                if self._launch_start_ms is None:
+                    self._launch_start_ms = now_ms
+                    self._launch_shot_counted = False
         self._fire_prev_stable = fire_debounced
 
-        trigger_pulled = (
-            self._trigger_until_ms is not None and now_ms < self._trigger_until_ms
-        )
-        trigger_remaining_ms = (
-            max(0, self._trigger_until_ms - now_ms)
-            if self._trigger_until_ms is not None
-            else 0
-        )
+        # 6. Advance or abort the latched launcher sequence.
+        flywheel_on = False
+        feed_active = False
+        launch_phase = LAUNCH_IDLE
+        launch_remaining_ms = 0
+        if self._launch_start_ms is not None:
+            if not self._armed or estop_pressed or not link_fresh:
+                # Safety abort: cut motors + pusher immediately; never count a
+                # shot that had not reached the feed phase.
+                self._launch_start_ms = None
+                self._launch_shot_counted = False
+            else:
+                elapsed = now_ms - self._launch_start_ms
+                spinup_end = self.flywheel_spinup_ms
+                feed_end = spinup_end + self.feed_pulse_ms
+                total_end = self.launch_total_ms
+                if elapsed >= spinup_end and not self._launch_shot_counted:
+                    # Feed phase (or later) reached: count exactly one launch.
+                    self._launch_shot_counted = True
+                    self._shots_fired += 1
+                if elapsed >= total_end:
+                    self._launch_start_ms = None
+                    self._launch_shot_counted = False
+                else:
+                    if elapsed < spinup_end:
+                        launch_phase = LAUNCH_SPINUP
+                    elif elapsed < feed_end:
+                        launch_phase = LAUNCH_FEED
+                    else:
+                        launch_phase = LAUNCH_COAST
+                    flywheel_on = True
+                    feed_active = launch_phase == LAUNCH_FEED
+                    launch_remaining_ms = max(0, total_end - elapsed)
 
         if estop_pressed:
             state = STATE_ESTOP
@@ -529,8 +582,10 @@ class ControllerModel:
             now_ms=now_ms,
             state=state,
             armed=self._armed,
-            trigger_pulled=trigger_pulled,
-            trigger_remaining_ms=trigger_remaining_ms,
+            flywheel_on=flywheel_on,
+            feed_active=feed_active,
+            launch_phase=launch_phase,
+            launch_remaining_ms=launch_remaining_ms,
             shots_fired=self._shots_fired,
             mode=self._mode,
             pan_target=pan_target,

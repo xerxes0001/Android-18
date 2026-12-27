@@ -25,6 +25,7 @@ class ServoBank {
   bool ready_ = false;
 
   void writeUs(uint8_t channel, float us);
+  void writeMotorPwm(bool on);
   void writePanTilt(float panDeg, float tiltDeg);
   void writeHips();
 };

@@ -10,8 +10,10 @@ struct ControllerOutput {
   uint32_t nowMs = 0;
   SafetyState state = SafetyState::Disarmed;
   bool armed = false;
-  bool triggerPulled = false;
-  uint32_t triggerRemainingMs = 0;
+  bool flywheelOn = false;
+  bool feedActive = false;
+  String launchPhase = "idle";
+  uint32_t launchRemainingMs = 0;
   uint32_t shotsFired = 0;
   String mode = "stow";
   bool hasAimTarget = false;
@@ -104,8 +106,9 @@ class SafetyController {
   bool armCycleReady_ = false;
   bool armed_ = false;
   bool estopLatched_ = false;
-  bool triggerActive_ = false;
-  uint32_t triggerUntilMs_ = 0;
+  bool launchActive_ = false;
+  uint32_t launchStartMs_ = 0;
+  bool launchShotCounted_ = false;
   uint32_t shotsFired_ = 0;
   bool firePrevStable_ = false;
   bool fireReleaseRequired_ = false;

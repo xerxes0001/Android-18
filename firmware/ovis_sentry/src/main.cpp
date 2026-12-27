@@ -1,18 +1,26 @@
 // OVIS-1 ESP32-S3-WROOM CAM (Freenove FNK0085) firmware.
 //
 // STATUS: SOURCE ONLY - NOT COMPILED OR FLASHED in the repository build
-// environment (PlatformIO/toolchain unavailable).  Bench-test with servo horns
-// removed, verify GPIO38/39 senses, ARM relay/E-stop hardware-cut behaviour and
-// calibrate all PCA9685 endpoints before attaching linkages/blaster.
+// environment (PlatformIO/toolchain unavailable).  Bench-test with wheels/
+// flywheels removed first, verify GPIO38/39 senses, ARM/E-stop hardware-cut
+// behaviour and motor driver PWM=0-off, then calibrate PCA9685 endpoints and
+// feed linkage before installing flywheels or foam darts.
+//
+// Launcher: two 5 V brushed motors drive counter-rotating Ø26 mm flywheels
+// either side of the dart path; a feed/pusher MG996R advances one foam dart
+// into the spinning nip.  Physical FIRE starts one sequence: spin-up ->
+// feed pulse -> retract/coast -> idle.
 //
 // Safety architecture:
 //  - Boot DISARMED; network commands can only set mode/aim/flaps/manual walk.
 //  - No network arm/fire path: protocol rejects arm/fire/trigger/shoot keys at
-//    any depth; trigger MG996R is powered only through the ARM hardware relay
-//    and pulsed only by a physical FIRE button edge while ARMED.
-//  - E-stop hardware cuts all servo +5 V; logic stays powered and reports it.
-//  - Heartbeat >300 ms loss freezes aim, drops trigger, blocks walking/fire
-//    until fresh heartbeat and an ARM off->on cycle.
+//    any depth; flywheel motors and feed MG996R are hardware power-gated by
+//    the ARM/E-stop rail and driven only by a physical FIRE button edge while
+//    ARMED.
+//  - E-stop hardware cuts all servo + motor +5 V; logic stays powered and
+//    reports it; firmware also cuts motor PWM and returns the feed servo to rest.
+//  - Heartbeat >300 ms or ARM loss freezes aim, cuts motors/feed, blocks
+//    walking/fire until fresh heartbeat and an ARM off->on cycle.
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -56,7 +64,7 @@ static void updateLed(const ControllerOutput& out, bool haveOut) {
   else if (out.state == SafetyState::Estop) { r = 120; g = 0; b = 0; }
   else if (out.heartbeatFault) { r = 70; g = 30; b = 0; }
   else if (out.state == SafetyState::Armed) {
-    if (out.triggerPulled) { r = 150; g = 20; b = 0; }
+    if (out.flywheelOn) { r = 150; g = out.feedActive ? 50 : 20; b = 0; }
     else if (out.walkState != "idle") { r = 0; g = 80; b = 25; }
     else { r = 95; g = 68; b = 0; }
   } else { r = 0; g = 40; b = 72; }
@@ -207,8 +215,10 @@ static void sendTelemetry(uint32_t nowMs, const ControllerOutput& out) {
   doc["token"] = gBootToken;
   doc["state"] = safetyStateName(out.state);
   doc["armed"] = out.armed;
-  doc["trigger"] = out.triggerPulled;
-  doc["trigger_remaining_ms"] = out.triggerRemainingMs;
+  doc["flywheel_on"] = out.flywheelOn;
+  doc["feed_active"] = out.feedActive;
+  doc["launch_phase"] = out.launchPhase;
+  doc["launch_remaining_ms"] = out.launchRemainingMs;
   doc["shots"] = out.shotsFired;
   doc["estop"] = out.estopPressed;
   doc["estop_latched"] = out.estopLatched;
@@ -272,11 +282,12 @@ void setup() {
   // Physical safety inputs. microSD is intentionally NOT initialized: GPIO38/39
   // are ARM/ESTOP sense, so the microSD slot stays EMPTY.
   pinMode(PIN_FIRE_BUTTON, INPUT_PULLUP);  // button to GND; pressed = LOW
-  pinMode(PIN_ESTOP_SENSE, INPUT);         // divider from E-stop-switched servo rail; rail up=HIGH, off/broken=LOW=ESTOP
-  pinMode(PIN_ARM_SENSE, INPUT);           // external divider from ARM-switched trigger rail
+  pinMode(PIN_ESTOP_SENSE, INPUT);         // divider from E-stop-switched servo/motor rail; rail up=HIGH, off/broken=LOW=ESTOP
+  pinMode(PIN_ARM_SENSE, INPUT);           // external divider from ARM-switched servo/motor rail
+  pinMode(PIN_FLYWHEEL_PWM, OUTPUT);        // motor driver PWM/enable; keep off until armed launch
+  analogWrite(PIN_FLYWHEEL_PWM, 0);
   pinMode(PIN_SPARE_14, INPUT_PULLDOWN);
   pinMode(PIN_SPARE_21, INPUT_PULLDOWN);
-  pinMode(PIN_SPARE_47, INPUT_PULLDOWN);
 
   // Boot token: fresh 16 lowercase hex chars per boot.
   char tok[24];
@@ -284,8 +295,8 @@ void setup() {
   gBootToken = String(tok);
   gReceiver = new CommandReceiver(gBootToken);
 
-  // Shared I2C bus (GPIO1/GPIO2) + PCA9685 PWM for all 9 servos.
-  // ServoBank::begin() configures Wire pins and PCA9685.
+  // Shared I2C bus (GPIO1/GPIO2) + PCA9685 PWM for all 9 servos; also
+  // re-asserts flywheel motor PWM off and feed servo rest in setAllSafe().
   gServos.begin();
 
   // WS2812 ring behind left eye slit via 74AHCT125; brightness capped <=25%.

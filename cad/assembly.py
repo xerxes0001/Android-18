@@ -83,6 +83,8 @@ def _upper_parts(opened: bool = False):
         Part("turntable", S.turntable(), "PETG", "structure", COLORS["dark"], P.PRINT_MASS_FACTOR_BRACKET),
         Part("tilt_yoke", S.tilt_yoke(), "PETG", "structure", COLORS["dark"], P.PRINT_MASS_FACTOR_BRACKET),
         Part("cradle", S.cradle(), "PETG", "structure", COLORS["dark"], P.PRINT_MASS_FACTOR_BRACKET),
+        Part("launcher_mount", S.launcher_mount(), "PETG", "structure", COLORS["petg"], P.PRINT_MASS_FACTOR_BRACKET,
+             note="bolted launcher bulkhead + twin motor bores + single-dart U-guide; print supports as needed"),
         Part("camera_mount", S.camera_mount(), "PLA+", "structure", COLORS["white"], P.PRINT_MASS_FACTOR_SHELL),
         Part("front_apron", S.front_apron(), "PLA+", "shell", COLORS["white"], P.PRINT_MASS_FACTOR_SHELL),
     ]
@@ -168,6 +170,8 @@ def all_printable_parts():
     out["turntable"] = Part("turntable", S.turntable(), "PETG", "structure", COLORS["dark"], P.PRINT_MASS_FACTOR_BRACKET)
     out["tilt_yoke"] = Part("tilt_yoke", S.tilt_yoke(), "PETG", "structure", COLORS["dark"], P.PRINT_MASS_FACTOR_BRACKET)
     out["cradle"] = Part("cradle", S.cradle(), "PETG", "structure", COLORS["dark"], P.PRINT_MASS_FACTOR_BRACKET)
+    out["launcher_mount"] = Part("launcher_mount", S.launcher_mount(), "PETG", "structure", COLORS["petg"], P.PRINT_MASS_FACTOR_BRACKET,
+                                note="bolted launcher bulkhead + twin motor bores + single-dart U-guide; print supports as needed")
     out["camera_mount"] = Part("camera_mount", S.camera_mount(), "PLA+", "structure", COLORS["white"], P.PRINT_MASS_FACTOR_SHELL)
     out["front_apron"] = Part("front_apron", S.front_apron(), "PLA+", "shell", COLORS["white"], P.PRINT_MASS_FACTOR_SHELL)
     out["base_drum"] = Part("base_drum", S.base_drum(), "PETG", "structure", COLORS["petg"], P.PRINT_MASS_FACTOR_BRACKET)

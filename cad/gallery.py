@@ -39,7 +39,8 @@ REF_COLORS = {
     "electronics": "#1f7d63",
     "camera": "#1c2028",
     "led": "#ffcf5a",
-    "blaster": "#d65a31",
+    "launcher_motor": "#b85c38",
+    "flywheel": "#d08a2e",
     "guide": "#b4bdc6",
     "hinge_pin": "#20242a",
     "trim_ballast": "#9aa4ae",
@@ -62,17 +63,16 @@ def meshes_parts(parts, tol=0.32, ang=0.42):
     return out
 
 
-def meshes_refs(refs, include_dummy=True, ghost_blaster=False):
+def meshes_refs(refs, include_dummy=True, ghost_launcher=True):
     out = []
     for r in refs:
         if not include_dummy and r.category == "rig_dummy":
             continue
         kw = {}
-        if r.category == "blaster":
-            if ghost_blaster:
-                kw = dict(ghost=True, alpha=0.20)
-            else:
-                kw = dict(ghost=True, alpha=0.22)
+        if r.category == "launcher_motor":
+            kw = dict(ghost=bool(ghost_launcher), alpha=0.72 if ghost_launcher else 1.0)
+        elif r.category == "flywheel":
+            kw = dict(ghost=bool(ghost_launcher), alpha=0.62 if ghost_launcher else 1.0)
         if r.category == "trim_ballast":
             continue
         out.append(RL.mesh_from_shape(r.shape, ref_color(r), name=r.name, tol=0.45, ang=0.55, **kw))
@@ -131,30 +131,31 @@ def main():
     stat_refs = R.stationary_refs()
     face_refs = selected_refs(stat_refs, ["camera_module_ov2640", "camera_lens_tube", "ws2812_ring"])
     face_meshes = meshes_refs(face_refs)
-    blaster_mesh = meshes_refs(selected_refs(stat_refs, ["blaster_envelope_140x45x90"]))
+    launcher_mesh = meshes_refs(selected_refs(stat_refs, ["launcher_motor_left", "launcher_motor_right",
+                                                           "flywheel_left", "flywheel_right", "feed_mg996r"]))
     no_apron_parts = meshes_parts([p for p in stat_closed if p.name != "front_apron"])
 
-    # 1. Hero: stationary, wings open, actual parts + eye refs + ghost blaster envelope.
-    render("hero.png", stat_parts_open + face_meshes + blaster_mesh, 24, 15,
-           "OVIS-1 compact sentry pod", "Stationary baseline · 300 mm high · white PLA+ shell, petal apron, shield wings open (23.8°, 209.95 mm) · ghost = blaster envelope")
+    # 1. Hero: stationary, wings open, actual parts + eye refs + ghost twin-motor launcher.
+    render("hero.png", stat_parts_open + face_meshes + launcher_mesh, 24, 15,
+           "OVIS-1 compact sentry pod", "Stationary baseline · 300 mm high · white PLA+ shell, petal apron, shield wings open (23.8°, 209.95 mm) · ghost = twin-motor flywheel launcher")
 
     # 2. Front elevation.
-    render("front.png", stat_parts_closed + face_meshes + blaster_mesh, 0, 7,
+    render("front.png", stat_parts_closed + face_meshes + launcher_mesh, 0, 7,
            "Front elevation", "Twin vertical eye slits: right = OV2640/OV5640 camera, left = WS2812 ring · removable apron · 3 PETG legs",
            height=900)
 
-    # 2b. Blaster fit / apron removed.
-    render("blaster_fit.png", no_apron_parts + face_meshes + blaster_mesh, 33, 15,
-           "Blaster fit envelope · front apron removed", "Stock blaster envelope ≤140×45×90 mm / ≤200 g (ghost) · remove petal apron for live firing · clear front aperture shown in CAD",
+    # 2b. Launcher fit / apron removed.
+    render("launcher_fit.png", no_apron_parts + face_meshes + launcher_mesh, 33, 15,
+           "Twin-motor flywheel launcher · front apron removed", "Two 5 V motors + Ø26 mm counter-rotating wheels pinch a ~12.7 mm foam dart at X±18.8, Z205; dry gap 11.6 mm · 2× Ø20×22 motor envelopes shown",
            height=900)
 
     # 3. Right side.
-    render("side_right.png", stat_parts_closed + face_meshes + blaster_mesh, 84, 8,
+    render("side_right.png", stat_parts_closed + face_meshes + launcher_mesh, 84, 8,
            "Right side / wing closed", "Closed shield wing covers tilt servo relief · rear at left (−Y) · Ø220 foot-centre circle",
            height=900)
 
     # 4. Rear isometric.
-    render("rear_iso.png", stat_parts_closed + blaster_mesh, 208, 16,
+    render("rear_iso.png", stat_parts_closed + launcher_mesh, 208, 16,
            "Rear three-quarter", "Rear smooth foot at −Y (270°) · rear service seam · white ovoid shell built from lofted halves")
 
     # 5. Top.
@@ -194,7 +195,7 @@ def main():
         "leg_stationary_front_left": (0, 0, 0), "leg_stationary_rear": (0, 0, 0),
         "turntable": (0, 0, 40),
         "tilt_yoke": (0, 0, 68),
-        "cradle": (0, 0, 102), "camera_mount": (0, 0, 102),
+        "cradle": (0, 0, 102), "launcher_mount": (0, 18, 96), "camera_mount": (0, 0, 102),
         "shell_left": (-62, 0, 62), "shell_right": (62, 0, 62),
         "wing_left": (-105, 0, 72), "wing_right": (105, 0, 72),
         "front_apron": (0, 86, 18),
@@ -209,7 +210,8 @@ def main():
 
     # 10. Printable parts contact sheet from actual exported STL files.
     all_parts = A.all_printable_parts()
-    cols, rows = 6, 4
+    cols = 6
+    rows = max(4, (len(all_parts) + cols - 1) // cols)
     tile_w, tile_h = 260, 220
     top_margin = 46
     sheet = Image.new("RGB", (cols * tile_w, rows * tile_h + top_margin), (12, 20, 33))
@@ -229,7 +231,7 @@ def main():
         label = name if len(name) <= 23 else name[:22] + "…"
         RL.draw_text(d, (x0 + 8, y0 + tile_h - 27), label, size=14, fill=(232, 238, 245), bold=True)
         RL.draw_text(d, (x0 + 8, y0 + tile_h - 13), f"{part.material} · {part.qty}×", size=11, fill=(144, 174, 198))
-    RL.draw_text(d, (16, 12), "OVIS-1 printable STL set (24 unique bodies; normalized to bed, one watertight solid each)",
+    RL.draw_text(d, (16, 12), f"OVIS-1 printable STL set ({len(all_parts)} unique bodies; normalized to bed, one watertight solid each)",
                  size=22, fill=(238, 243, 248), bold=True, stroke=2, stroke_fill=(5, 9, 16))
     sheet.save(OUT / "parts.png", optimize=True)
     print(f"parts.png: {sheet.width}x{sheet.height}", flush=True)

@@ -23,6 +23,12 @@ void ServoBank::writeUs(uint8_t channel, float us) {
   pwm_.setPWM(channel, 0, pulseToTicks(us));
 }
 
+void ServoBank::writeMotorPwm(bool on) {
+  // Driver PWM/enable only: motor power is separately hardware-gated by the
+  // ARM/E-stop rail.  analogWrite(0) must be verified as off on the driver.
+  analogWrite(PIN_FLYWHEEL_PWM, on ? FLYWHEEL_PWM_DUTY : 0);
+}
+
 void ServoBank::writePanTilt(float panDeg, float tiltDeg) {
   float usPan = PAN_CENTER_US + panDeg * PAN_US_PER_DEG;
   float usTilt = TILT_CENTER_US + tiltDeg * TILT_US_PER_DEG;
@@ -51,6 +57,8 @@ bool ServoBank::begin() {
   Wire.setClock(400000);
   pwm_.setOscillatorFrequency(PCA9685_OSC_HZ);
   pwm_.setPWMFreq(SERVO_PWM_HZ);
+  pinMode(PIN_FLYWHEEL_PWM, OUTPUT);
+  analogWrite(PIN_FLYWHEEL_PWM, 0);
   ready_ = true;
   setAllSafe();
   return true;
@@ -62,7 +70,8 @@ void ServoBank::setAllSafe() {
   for (uint8_t i = 0; i < 3; ++i) hipDeg_[i] = 0.0f;
   discDown_ = false;
   writePanTilt(0.0f, 0.0f);
-  writeUs(CH_TRIGGER, TRIGGER_REST_US);
+  writeUs(CH_FEED, FEED_REST_US);
+  writeMotorPwm(false);
   writeUs(CH_WING_LEFT, WING_CLOSED_US);
   writeUs(CH_WING_RIGHT, WING_CLOSED_US);
   writeHips();
@@ -79,12 +88,19 @@ void ServoBank::update(const ControllerOutput& out) {
   }
   writePanTilt(panDeg_, tiltDeg_);
 
-  // Trigger servo: logic only pulls on the physical-FIRE 250 ms window while
-  // ARMED with fresh link/no E-stop.  The ARM relay also hardware-cuts this
-  // servo's +5 V when disarmed or E-stopped.
-  bool pull = out.triggerPulled && out.armed &&
-              out.state == SafetyState::Armed && out.linkFresh && !out.estopPressed;
-  writeUs(CH_TRIGGER, pull ? TRIGGER_PULL_US : TRIGGER_REST_US);
+  // Feed/pusher servo: logic only pushes during the launch feed pulse while
+  // ARMED with fresh link/no E-stop.  The ARM/E-stop rail also hardware-cuts
+  // this servo's +5 V when disarmed or E-stopped.
+  bool launchAllowed = out.armed && out.state == SafetyState::Armed &&
+                       out.linkFresh && !out.estopPressed;
+  bool feed = launchAllowed && out.feedActive;
+  writeUs(CH_FEED, feed ? FEED_PUSH_US : FEED_REST_US);
+
+  // Twin counter-rotating flywheel motors: firmware PWM only while the
+  // launcher sequence is active; motor +5 V is also hardware-gated by ARM/
+  // E-stop.  Any fault/disarm immediately forces PWM off.
+  bool motors = launchAllowed && out.flywheelOn;
+  writeMotorPwm(motors);
 
   // Wings: closed on boot/freeze/estop; open only when commanded and not frozen.
   bool wingsOpen = out.flapsOpen && !out.freezeAim;

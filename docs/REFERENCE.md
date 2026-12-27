@@ -25,11 +25,11 @@ The user later added a **walking and waist-turn subsystem** (three MG996R hip ax
 | Pan / tilt drive | NEMA 17 + A4988 | MG996R servos | MG996R servos |
 | Pan/tilt limits | ±90° / −15…+25° | ±80° / −10…+20° | Compact limits |
 | Wings | Sliding racks | SG90-hinged flaps | Hinged white shield panels, one SG90 each; open width ≈210 mm |
-| Firing | ARM + held FIRE on controller/dashboard | Physical FIRE on cable, nothing over Wi-Fi | Physical-only FIRE, one new press = one 250 ms pull; dashboard/network has no fire/arm fields |
-| E-stop / ARM | E-stop cuts all motor/servo power; separate key cuts servo power | Latching E-stop cuts all servo power; ARM cuts trigger servo power | Latching 5 V servo-rail E-stop in leash; physical ARM key feeds trigger relay coil; logic stays powered on USB charger |
+| Firing | ARM + held FIRE on controller/dashboard | Physical FIRE on cable, nothing over Wi-Fi | Physical-only FIRE, one new press starts one latched twin-flywheel launch sequence: spin-up 350 ms → feed pulse 250 ms → coast 150 ms (total 750 ms); dashboard/network has no fire/arm fields |
+| E-stop / ARM | E-stop cuts all motor/servo power; separate key cuts servo power | Latching E-stop cuts all servo power; ARM cuts launcher/feed power | Latching **2-pole** NC E-stop cuts both 5 V servo and 5 V motor rails; physical ARM key feeds a **2-pole/DPST-NO** relay coil from the E-stop rail, gating feed MG996R +5 V and motor driver VM; logic stays powered on USB charger; motor rail/fuse not separately sensed |
 | Heartbeat loss | 300 ms stops motion and disarms | 300 ms freezes aim and blocks fire until ARM cycled | 300 ms freeze + disarm; reconnection never re-arms; walking settles on disc |
 | Camera / eye | OV5640 + LED ring, single front slot | OV2640/OV5640, camera in ring behind front slot | Twin-slit face from reference photo: right slit camera lens, left slit WS2812 ring (documented adaptation) |
-| Blaster | Up to 200×55×120, 450 g | Up to 140×45×90, 200 g, single-shot stock | Compact envelope; stock unmodified only |
+| Launcher / projectile | Blaster up to 200×55×120, 450 g | Blaster up to 140×45×90, 200 g, single-shot stock | User-requested redesign: twin counter-rotating 5 V brushed-motor flywheel launcher + feed/pusher in printed PETG `launcher_mount`; foam darts only; motor/RPM/flywheel/feed assumptions documented; no metal projectiles |
 | Audio | Onboard I2S MAX98357A | Laptop speaker | Laptop speaker; original WAVs generated for dashboard |
 | Walking | Not present | Not present | Phase 2 addendum: 3 hip MG996R + 1 disc MG996R, hidden belly disc, 1.5 m leash, 1.3 kg rough-frame gate |
 
@@ -47,7 +47,7 @@ The user later added a **walking and waist-turn subsystem** (three MG996R hip ax
 | White egg/ovoid pod | Nominal 150 W × 140 D × 170 H mm white PLA+ shell, 2 mm wall with inner ribs, split into left/right printed halves for the bed; seam joining/retention is a build-time detail not fully modelled in CAD |
 | Twin dark vertical eye slits | Two rounded vertical front slots high on the shell; right slit carries the OV2640/OV5640 camera lens window, left slit the WS2812 eye ring — both on the tilting cradle |
 | Large white side shield wings, dark hinges | Two egg-slice shield panels on vertical hinges, SG90 driven; closed bbox width 162.3 mm, opening 23.8° gives ≈209.95 mm overall width |
-| White front petal reaching toward the floor | Removable `front_apron` petal fairing from the lower shell to about Z=25 mm; **display only — remove before live firing** so the front service aperture and blaster muzzle path are clear |
+| White front petal reaching toward the floor | Removable `front_apron` petal fairing from the lower shell to about Z=25 mm; **display only — remove before live firing** so the front service aperture and foam-dart launch path are clear (wheel guard/eye protection still required) |
 | Three legs | Three printed PETG legs on a Ø220 mm circle, 120° apart, one foot toward −Y; Phase 2 turns them into walking legs on vertical hip axes with 608ZZ bearings |
 | Tabletop scale | 300 mm height; feet, apron and belly disc all inside the table footprint envelope; intended for a marked tabletop/floor area with a backstop |
 | Black inner mechanics | Dark printed hinge arms, camera bezel, dark eye baffles and leg pads against the white shell; no exposed bright internals in display pose |

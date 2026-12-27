@@ -155,8 +155,8 @@
     "cradle": {
       "valid_brep": true,
       "solids": 1,
-      "volume_mm3": 169373.6,
-      "volume_cm3": 169.37,
+      "volume_mm3": 169288.6,
+      "volume_cm3": 169.29,
       "bbox": [
         -35.5,
         35.5,
@@ -174,8 +174,33 @@
       "material": "PETG",
       "qty": 1,
       "print_factor": 0.48,
-      "estimated_mass_g": 103.3,
+      "estimated_mass_g": 103.2,
       "note": ""
+    },
+    "launcher_mount": {
+      "valid_brep": true,
+      "solids": 1,
+      "volume_mm3": 20663.7,
+      "volume_cm3": 20.66,
+      "bbox": [
+        -30.5,
+        30.5,
+        0.0,
+        63.0,
+        150.0,
+        222.0
+      ],
+      "dims_sorted_mm": [
+        61.0,
+        63.0,
+        72.0
+      ],
+      "fits_bed_220x220x250": true,
+      "material": "PETG",
+      "qty": 1,
+      "print_factor": 0.48,
+      "estimated_mass_g": 12.6,
+      "note": "bolted launcher bulkhead + twin motor bores + single-dart U-guide; print supports as needed"
     },
     "camera_mount": {
       "valid_brep": true,
@@ -699,7 +724,11 @@
       60.5,
       64.0,
       67.0
-    ]
+    ],
+    "launcher_flywheel_gap_mm": 11.6,
+    "launcher_dart_diameter_mm": 12.7,
+    "launcher_dart_length_mm": 72.0,
+    "launcher_dart_compression_mm": 1.1
   },
   "sweeps": {
     "tilt": {
@@ -710,17 +739,17 @@
       ],
       "by_tilt": {
         "-10.0": {
-          "checked_pairs": 77,
+          "checked_pairs": 132,
           "max_overlap_mm3": 0.0,
           "failures": []
         },
         "0.0": {
-          "checked_pairs": 77,
+          "checked_pairs": 132,
           "max_overlap_mm3": 0.0,
           "failures": []
         },
         "20.0": {
-          "checked_pairs": 77,
+          "checked_pairs": 132,
           "max_overlap_mm3": 0.0,
           "failures": []
         }
@@ -734,17 +763,17 @@
       ],
       "by_angle": {
         "-80.0": {
-          "checked_pairs": 72,
+          "checked_pairs": 81,
           "max_overlap_mm3": 0.0,
           "failures": []
         },
         "0.0": {
-          "checked_pairs": 72,
+          "checked_pairs": 81,
           "max_overlap_mm3": 0.0,
           "failures": []
         },
         "80.0": {
-          "checked_pairs": 72,
+          "checked_pairs": 81,
           "max_overlap_mm3": 0.0,
           "failures": []
         }
@@ -797,46 +826,94 @@
     },
     "disc_stroke": {
       "extended_vs_parts": {
-        "checked_pairs": 105,
+        "checked_pairs": 110,
         "max_overlap_mm3": 0.0,
         "failures": []
       },
       "extended_vs_refs": {
-        "checked_pairs": 130,
+        "checked_pairs": 160,
         "max_overlap_mm3": 0.0,
         "failures": []
       },
       "stowed_drive_vs_parts": {
-        "checked_pairs": 42,
+        "checked_pairs": 44,
         "max_overlap_mm3": 0.0,
         "failures": []
       },
       "stowed_drive_vs_refs": {
-        "checked_pairs": 52,
+        "checked_pairs": 64,
         "max_overlap_mm3": 0.0,
         "failures": []
       }
+    },
+    "launcher": {
+      "dart_diameter_mm": 12.7,
+      "dart_length_mm": 72.0,
+      "flywheel_od_mm": 26.0,
+      "flywheel_width_mm": 9.0,
+      "flywheel_gap_mm": 11.6,
+      "dart_compression_mm": 1.1,
+      "gap_compresses_foam_dart": true,
+      "flywheel_centres_x_mm": [
+        -18.8,
+        18.8
+      ],
+      "flywheel_axis_y_mm": 68.0,
+      "flywheel_axis_z_mm": 205.0,
+      "firing_axis_on_tilt_axis": true,
+      "wheel_outer_half_width_mm": 31.8,
+      "front_aperture_half_width_mm": 39.0,
+      "wheels_inside_aperture_width": true,
+      "wheel_aperture_side_margin_mm": 7.2,
+      "wheel_z_span_mm": [
+        192.0,
+        218.0
+      ],
+      "aperture_z_span_mm": [
+        134.0,
+        265.0
+      ],
+      "wheels_inside_aperture_height": true,
+      "dart_channel_bbox_mm": [
+        -6.35,
+        6.35,
+        0.0,
+        100.0,
+        198.65,
+        211.35
+      ],
+      "dart_channel_vs_printed": {
+        "checked_pairs": 14,
+        "max_overlap_mm3": 0.0,
+        "failures": []
+      },
+      "dart_channel_vs_refs_except_flywheels": {
+        "checked_pairs": 20,
+        "max_overlap_mm3": 0.0,
+        "failures": []
+      },
+      "note": "Planning geometry only; wheel compression, guard/finger clearance and launch performance are UNRUN physical tests"
     }
   },
   "masses_com": {
     "stationary": {
       "printed_mass_g_by_material": {
         "PLA+": 78.25,
-        "PETG": 291.54
+        "PETG": 304.09
       },
-      "printed_mass_g": 369.8,
-      "reference_mass_g": 661.6,
-      "total_mass_g": 1031.4,
+      "printed_mass_g": 382.34,
+      "reference_mass_g": 548.5,
+      "total_mass_g": 930.85,
       "com_mm": [
-        2.6,
-        0.36,
-        145.64
+        3.38,
+        -2.0,
+        139.22
       ],
       "support_triangle_inradius_mm": 55.0,
       "com_inside_support_triangle": true,
-      "com_margin_inside_triangle_mm": 52.92,
-      "com_radial_from_axis_mm": 2.63,
-      "com_inside_disc_support_r45_margin_mm": 42.37,
+      "com_margin_inside_triangle_mm": 51.07,
+      "com_radial_from_axis_mm": 3.93,
+      "com_inside_disc_support_r45_margin_mm": 41.07,
       "items": [
         {
           "name": "shell_left",
@@ -901,11 +978,21 @@
         {
           "name": "cradle",
           "kind": "printed",
-          "mass_g": 103.25,
+          "mass_g": 103.2,
           "center": [
             -0.0,
-            -6.77,
-            195.58
+            -6.79,
+            195.6
+          ]
+        },
+        {
+          "name": "launcher_mount",
+          "kind": "printed",
+          "mass_g": 12.6,
+          "center": [
+            0.0,
+            38.07,
+            179.82
           ]
         },
         {
@@ -989,7 +1076,7 @@
           ]
         },
         {
-          "name": "trigger_mg996r",
+          "name": "feed_mg996r",
           "kind": "reference",
           "mass_g": 55.0,
           "center": [
@@ -1089,6 +1176,16 @@
           ]
         },
         {
+          "name": "dual_flywheel_motor_driver",
+          "kind": "reference",
+          "mass_g": 12.0,
+          "center": [
+            38.0,
+            -23.0,
+            71.5
+          ]
+        },
+        {
           "name": "ballast_200g_stationary",
           "kind": "reference",
           "mass_g": 200.6,
@@ -1129,13 +1226,53 @@
           ]
         },
         {
-          "name": "blaster_envelope_140x45x90",
+          "name": "launcher_motor_left",
           "kind": "reference",
-          "mass_g": 200.0,
+          "mass_g": 20.0,
+          "center": [
+            -18.8,
+            52.0,
+            205.0
+          ]
+        },
+        {
+          "name": "launcher_motor_right",
+          "kind": "reference",
+          "mass_g": 20.0,
+          "center": [
+            18.8,
+            52.0,
+            205.0
+          ]
+        },
+        {
+          "name": "flywheel_left",
+          "kind": "reference",
+          "mass_g": 5.0,
+          "center": [
+            -18.8,
+            68.0,
+            205.0
+          ]
+        },
+        {
+          "name": "flywheel_right",
+          "kind": "reference",
+          "mass_g": 5.0,
+          "center": [
+            18.8,
+            68.0,
+            205.0
+          ]
+        },
+        {
+          "name": "trim_ballast_steel",
+          "kind": "reference",
+          "mass_g": 24.9,
           "center": [
             -0.0,
-            20.0,
-            195.0
+            -48.0,
+            201.5
           ]
         }
       ]
@@ -1143,23 +1280,23 @@
     "walking": {
       "printed_mass_g_by_material": {
         "PLA+": 78.25,
-        "PETG": 323.33,
+        "PETG": 335.87,
         "TPU": 4.06
       },
-      "printed_mass_g": 405.64,
-      "reference_mass_g": 999.6,
-      "total_mass_g": 1405.25,
+      "printed_mass_g": 418.19,
+      "reference_mass_g": 886.5,
+      "total_mass_g": 1304.69,
       "com_mm": [
-        1.94,
-        1.24,
-        124.67
+        2.44,
+        -0.37,
+        118.48
       ],
       "support_triangle_inradius_mm": 55.0,
       "com_inside_support_triangle": true,
-      "com_margin_inside_triangle_mm": 53.76,
-      "com_radial_from_axis_mm": 2.3,
-      "com_inside_disc_support_r45_margin_mm": 42.7,
-      "items_count": 53
+      "com_margin_inside_triangle_mm": 52.7,
+      "com_radial_from_axis_mm": 2.46,
+      "com_inside_disc_support_r45_margin_mm": 42.54,
+      "items_count": 59
     },
     "rough_rig": {
       "printed_mass_g_by_material": {
@@ -1182,19 +1319,19 @@
       "items_count": 29
     },
     "tilt_cradle_group": {
-      "mass_g": 377.56,
+      "mass_g": 265.01,
       "com_yz_mm": [
-        6.56,
-        208.73
+        1.96,
+        216.35
       ],
       "tilt_axis_yz_mm": [
         0.0,
         205.0
       ],
-      "distance_from_tilt_axis_mm": 7.55,
+      "distance_from_tilt_axis_mm": 11.52,
       "within_15mm_target": true,
-      "trim_ballast_mass_used_g": 0.0,
-      "note": "cradle+camera_mount+trigger servo+camera/LED refs+200 g blaster reference"
+      "trim_ballast_mass_used_g": 24.9,
+      "note": "cradle+launcher_mount+feed servo+camera/LED refs+2 motors+2 flywheels+captive trim ballast"
     }
   },
   "reference_counts": {
@@ -1202,59 +1339,67 @@
       "servo": 5,
       "bearing": 1,
       "hinge_pin": 2,
-      "electronics": 4,
+      "electronics": 5,
       "ballast": 1,
       "camera": 2,
       "led": 1,
-      "blaster": 1
+      "launcher_motor": 2,
+      "flywheel": 2,
+      "trim_ballast": 1
     },
     "walking_refs": {
       "servo": 9,
       "bearing": 7,
       "hinge_pin": 2,
-      "electronics": 4,
+      "electronics": 5,
       "guide": 2,
       "ballast": 1,
       "camera": 2,
       "led": 1,
-      "blaster": 1
+      "launcher_motor": 2,
+      "flywheel": 2,
+      "trim_ballast": 1
     },
     "stationary_servos_total": 5,
     "walking_servos_total": 9,
     "walking_mg996r": 7,
-    "walking_sg90": 2
+    "walking_sg90": 2,
+    "stationary_launcher_motors": 2,
+    "walking_launcher_motors": 2,
+    "stationary_flywheels": 2,
+    "walking_flywheels": 2
   },
   "static_clearance": {
     "stationary": {
       "part_part": {
-        "checked_pairs": 78,
+        "checked_pairs": 91,
         "max_overlap_mm3": 0.0,
         "failures": []
       },
       "ref_part": {
-        "checked_pairs": 221,
+        "checked_pairs": 308,
         "max_overlap_mm3": 0.0,
         "failures": []
       },
       "ref_ref": {
-        "checked_pairs": 136,
+        "checked_pairs": 231,
         "max_overlap_mm3": 0.0,
         "failures": []
       }
     },
     "walking": {
       "part_part": {
-        "checked_pairs": 276,
+        "checked_pairs": 300,
         "max_overlap_mm3": 0.0,
         "failures": []
       },
       "ref_part": {
-        "checked_pairs": 696,
+        "checked_pairs": 850,
         "max_overlap_mm3": 0.0,
         "failures": []
       },
       "ref_ref": {
-        "checked_pairs": 406,
+        "checked_pairs": 561,
         "max_overlap_mm3": 0.0,
         "failures": []
       }
@@ -1277,7 +1422,7 @@
       }
     }
   },
-  "runtime_s": 388.6,
+  "runtime_s": 424.8,
   "stl": {
     "shell_left": {
       "file": "cad/exports/stl/shell_left.stl",
@@ -1377,17 +1522,33 @@
     },
     "cradle": {
       "file": "cad/exports/stl/cradle.stl",
-      "size_bytes": 147884,
+      "size_bytes": 189484,
       "watertight": true,
       "winding_consistent": true,
       "is_volume": true,
-      "faces": 2956,
-      "vertices": 1446,
-      "mesh_volume_cm3": 169.4,
+      "faces": 3788,
+      "vertices": 1854,
+      "mesh_volume_cm3": 169.31,
       "bbox_sorted_mm": [
         71.0,
         102.0,
         129.7
+      ],
+      "fits_bed_220x220x250": true
+    },
+    "launcher_mount": {
+      "file": "cad/exports/stl/launcher_mount.stl",
+      "size_bytes": 67684,
+      "watertight": true,
+      "winding_consistent": true,
+      "is_volume": true,
+      "faces": 1352,
+      "vertices": 664,
+      "mesh_volume_cm3": 20.67,
+      "bbox_sorted_mm": [
+        61.0,
+        63.0,
+        72.0
       ],
       "fits_bed_220x220x250": true
     },
@@ -1665,30 +1826,132 @@
     }
   },
   "step": {
+    "parts": {
+      "shell_left": {
+        "file": "cad/exports/step/parts/shell_left.step",
+        "size_bytes": 1281594
+      },
+      "shell_right": {
+        "file": "cad/exports/step/parts/shell_right.step",
+        "size_bytes": 1618606
+      },
+      "wing_left": {
+        "file": "cad/exports/step/parts/wing_left.step",
+        "size_bytes": 304823
+      },
+      "wing_right": {
+        "file": "cad/exports/step/parts/wing_right.step",
+        "size_bytes": 301086
+      },
+      "turntable": {
+        "file": "cad/exports/step/parts/turntable.step",
+        "size_bytes": 37158
+      },
+      "tilt_yoke": {
+        "file": "cad/exports/step/parts/tilt_yoke.step",
+        "size_bytes": 97960
+      },
+      "cradle": {
+        "file": "cad/exports/step/parts/cradle.step",
+        "size_bytes": 488771
+      },
+      "launcher_mount": {
+        "file": "cad/exports/step/parts/launcher_mount.step",
+        "size_bytes": 132518
+      },
+      "camera_mount": {
+        "file": "cad/exports/step/parts/camera_mount.step",
+        "size_bytes": 83619
+      },
+      "front_apron": {
+        "file": "cad/exports/step/parts/front_apron.step",
+        "size_bytes": 112163
+      },
+      "base_drum": {
+        "file": "cad/exports/step/parts/base_drum.step",
+        "size_bytes": 84320
+      },
+      "leg_stationary": {
+        "file": "cad/exports/step/parts/leg_stationary.step",
+        "size_bytes": 170546
+      },
+      "foot_pad_stationary_optional": {
+        "file": "cad/exports/step/parts/foot_pad_stationary_optional.step",
+        "size_bytes": 60926
+      },
+      "fit_coupon": {
+        "file": "cad/exports/step/parts/fit_coupon.step",
+        "size_bytes": 84959
+      },
+      "base_drum_walk": {
+        "file": "cad/exports/step/parts/base_drum_walk.step",
+        "size_bytes": 203493
+      },
+      "walking_leg": {
+        "file": "cad/exports/step/parts/walking_leg.step",
+        "size_bytes": 193395
+      },
+      "foot_pad_walking": {
+        "file": "cad/exports/step/parts/foot_pad_walking.step",
+        "size_bytes": 68622
+      },
+      "belly_disc": {
+        "file": "cad/exports/step/parts/belly_disc.step",
+        "size_bytes": 151801
+      },
+      "guide_bushing": {
+        "file": "cad/exports/step/parts/guide_bushing.step",
+        "size_bytes": 41696
+      },
+      "disc_crank": {
+        "file": "cad/exports/step/parts/disc_crank.step",
+        "size_bytes": 115232
+      },
+      "disc_link": {
+        "file": "cad/exports/step/parts/disc_link.step",
+        "size_bytes": 38566
+      },
+      "hip_shaft": {
+        "file": "cad/exports/step/parts/hip_shaft.step",
+        "size_bytes": 112526
+      },
+      "walk_test_rig": {
+        "file": "cad/exports/step/parts/walk_test_rig.step",
+        "size_bytes": 349142
+      },
+      "dummy_weight_tray": {
+        "file": "cad/exports/step/parts/dummy_weight_tray.step",
+        "size_bytes": 154291
+      },
+      "leash_pendant": {
+        "file": "cad/exports/step/parts/leash_pendant.step",
+        "size_bytes": 110330
+      }
+    },
     "stationary": {
       "file": "cad/exports/step/ovis1_stationary_assembly.step",
-      "size_bytes": 5372653,
-      "printed_parts": 13,
-      "references": 17,
+      "size_bytes": 5572118,
+      "printed_parts": 14,
+      "references": 22,
       "label": "stationary baseline assembly (printed parts + reference envelopes)"
     },
     "walking": {
       "file": "cad/exports/step/ovis1_walking_assembly.step",
-      "size_bytes": 6755741,
-      "printed_parts": 24,
-      "references": 29,
+      "size_bytes": 6963820,
+      "printed_parts": 25,
+      "references": 34,
       "label": "Phase-2 walking assembly stowed (printed parts + reference envelopes)"
     },
     "rig": {
       "file": "cad/exports/step/ovis1_walk_test_rig.step",
-      "size_bytes": 2313020,
+      "size_bytes": 2313092,
       "printed_parts": 16,
       "references": 13,
       "label": "rough 4-servo walking rig with 1.3 kg dummy on elevated tray"
     },
     "combined_stationary_copy": {
       "file": "cad/exports/step/ovis1_assembly.step",
-      "size_bytes": 5372653,
+      "size_bytes": 5572118,
       "note": "copy of ovis1_stationary_assembly.step (baseline first)"
     }
   },
@@ -1712,31 +1975,33 @@
       "walking_com_inside_disc_support": true,
       "cradle_com_within_15mm_of_tilt_axis": true,
       "guide_rods_engaged_stowed_and_extended": true,
-      "disc_extended_world_min_z_zero": true
+      "disc_extended_world_min_z_zero": true,
+      "launcher_twin_flywheels_pinch_foam_dart": true,
+      "launcher_twin_motors_and_flywheels_present": true
     },
     "not_verified": [
       "No STL has been printed; dimensional fit, warping and layer strength are unverified",
-      "No servo, bearing, shaft, magnet, switch, fuse, relay, PCA9685 or ESP32 hardware was measured or powered",
+      "No servo, brushless/brushed motor, flywheel, foam dart, bearing, shaft, magnet, switch, fuse, relay, motor driver, PCA9685 or ESP32 hardware was measured or powered",
       "Firmware was not compiled or flashed here (PlatformIO/toolchain unavailable)",
-      "Stationary bench, FIRE linkage, E-stop/ARM hardware cut, current/thermal and walking speed/turn/1.3 kg rig tests are unrun",
-      "External inline fuse/E-stop/relay/5 V 5 A adapter packaging is not modelled inside the base",
+      "Stationary bench, dart feed/pusher linkage, flywheel spin-up/launch, finger guard, E-stop/ARM hardware cut, motor/servo current/thermal/sag and walking speed/turn/1.3 kg rig tests are unrun",
+      "External inline fuse/E-stop/relay/adapters/motor-power packaging is not modelled inside the base; dual flywheel motor supply/fuse/relay contact rating is unverified",
       "Camera lens sits behind the narrow eye slit; FOV/vignette and cable routing through the pan/tilt joints need bench validation"
     ],
     "artifacts": {
       "stl_dir": "cad/exports/stl",
       "step_dir": "cad/exports/step",
-      "stl_files": 24,
-      "checks_verification": "cad/verification.json",
-      "mass_report": "docs/MASS_REPORT.md",
+      "stl_files": 25,
       "step_parts_dir": "cad/exports/step/parts",
-      "step_parts_files": 24,
+      "step_parts_files": 25,
       "step_assembly_labels": [
         "stationary",
         "walking",
         "rig",
         "combined_stationary_copy"
       ],
-      "export_symlink": "cad/export -> exports"
+      "export_symlink": "cad/export -> exports",
+      "checks_verification": "cad/verification.json",
+      "mass_report": "docs/MASS_REPORT.md"
     },
     "notes": [
       "Print masses are planning estimates (volume x material density x print factor), not slicer results.",

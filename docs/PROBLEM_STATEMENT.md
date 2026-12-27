@@ -2,16 +2,16 @@
 
 ## The exhibit in one sentence
 
-**OVIS-1** is a tabletop sentry-pod exhibit that shows, in a form a visitor can watch and understand, how a camera, closed-loop pan/tilt motion, a physical safety interlock and a deliberate human trigger decision fit together.
+**OVIS-1** is a tabletop sentry-pod exhibit that shows, in a form a visitor can watch and understand, how a camera, closed-loop pan/tilt motion, a physical safety interlock and a deliberate human launch decision fit together.
 
 ## Why it exists
 
 Most robot demos hide their decisions inside a black box: a camera points at a person and a motor moves, and the visitor cannot see where sensing ends and actuation begins. OVIS-1 makes that boundary visible:
 
-- A **single ESP32-S3-WROOM CAM** in the base is the only computer in the pod (the camera module and eye LED ring sit on the tilting cradle). It runs the camera, a private WPA2 access point, an MJPEG stream, **nine servos via a PCA9685 PWM driver** (five on the stationary baseline; four walking servos added in Phase 2), the eye lighting and every safety check.
-- A **laptop** sees the stream, finds the largest or operator-selected person, and streams pan/tilt targets at 20 Hz over UDP. It never has a command, field or button that can fire.
-- **A person must press a physical FIRE button on a 2 m cable** (replaced by the 1.5 m walking leash containing FIRE + E-stop + 18 AWG servo power in Phase 2) while the physical ARM key is on. One press gives one 250 ms trigger-servo pull. Holding the button does nothing more. The software has no trigger path at all.
-- A **latching emergency stop** removes 5 V from every servo in hardware while the logic stays powered and reports `ESTOP`. The **ARM switch** separately removes power from the trigger servo through a relay. Losing the dashboard heartbeat for 300 ms freezes aim, blocks firing and settles/aborts walking until ARM is cycled off and back on with a fresh link.
+- A **single ESP32-S3-WROOM CAM** in the base is the only computer in the pod (the camera module and eye LED ring sit on the tilting cradle). It runs the camera, a private WPA2 access point, an MJPEG stream, **nine servos via a PCA9685 PWM driver** (five on the stationary baseline; four walking servos added in Phase 2), the eye lighting and every safety check. In the stationary baseline it also drives a **twin counter-rotating motor flywheel launcher** through GPIO47/motor driver.
+- A **laptop** sees the stream, finds the largest or operator-selected person, and streams pan/tilt targets at 20 Hz over UDP. It never has a command, field or button that can launch.
+- **A person must press a physical FIRE button on a 2 m cable** (replaced by the 1.5 m walking leash containing FIRE + E-stop + 18 AWG servo power, and a second 18 AWG motor-power pair if launching while walking, in Phase 2) while the physical ARM key is on. One new press starts **one latched launch sequence**: two counter-rotating flywheel motors spin up for 350 ms, a PCA9685 ch2 feed/pusher servo advances one foam dart into the spinning nip for 250 ms, then the pusher retracts while the wheels coast for 150 ms; motors then stop. Holding the button does nothing more. The software has no launch path at all.
+- A **latching 2-pole emergency stop** cuts **both** high-current rails — 5 V servo rail and 5 V motor rail — in hardware while the logic stays powered and reports `ESTOP`. The **ARM switch** separately gates two relay poles: the feed/pusher MG996R +5 V and the motor-driver VM. Losing the dashboard heartbeat for 300 ms aborts any launch immediately, freezes aim, blocks firing and settles/aborts walking until ARM is cycled off and back on with a fresh link.
 
 The shell is an original white ovoid pod on three printed legs, with two side shield wings that open on SG90s, a removable front petal apron, and the twin vertical dark eye slits of the supplied reference photo. The right slit carries the camera lens, the left slit the WS2812 eye ring. No game model, game audio, Aperture branding or paid STL is used.
 
@@ -21,9 +21,9 @@ The shell is an original white ovoid pod on three printed legs, with two side sh
 |---|---|
 | Sensing → decision → actuation | Camera stream → laptop person tracker → UDP targets → smooth servo motion |
 | Closed-loop control | PD aim with a 3 % dead band, speed/acceleration limits and bounded tilt/pan |
-| Fail-safe design | Boot disarmed, E-stop hardware cut, separate trigger-power relay, 300 ms heartbeat timeout, ARM cycle required after every fault |
-| Human authority | Physical FIRE only; network protocol rejects `arm`, `fire`, `trigger` and `shoot` keys |
-| Engineering honesty | Checks are labelled simulated, source-level or unbuilt; prices are marked verified or unverified |
+| Fail-safe design | Boot disarmed, 2-pole E-stop hardware cut, two-pole ARM relay for launcher loads, 300 ms heartbeat timeout, ARM cycle required after every fault |
+| Human authority | Physical FIRE only; network protocol rejects `arm`, `fire`, `trigger`, `shoot` keys; no network path to spin motors or feed/shoot |
+| Engineering honesty | Checks are labelled simulated, source-level or unbuilt; prices are marked verified or unverified; motor/flywheel/feed assumptions are named |
 
 ## Design envelope
 
@@ -34,12 +34,12 @@ The shell is an original white ovoid pod on three printed legs, with two side sh
 | Shell | 150 W × 140 D × 170 H mm, 2 mm wall, white PLA+ |
 | Open wing width | ≈ 210 mm |
 | Tilt axis | 205 mm (75 mm above shell bottom) |
-| Projectile | foam darts from an unmodified compact stock blaster only |
-| Purchase cap | ₹8,000; stationary planning caps ₹6,650 + ₹1,200 reserve = ₹7,850 (arithmetic only; real prices unverified). Walking addendum likely exceeds ₹8,000 — see `docs/BUDGET.md`. |
+| Launcher | printed PETG `launcher_mount` with two counter-rotating 5 V brushed motors, Ø26 × 9 mm flywheels, 11.6 mm dry gap (1.1 mm planned foam-dart compression), PCA9685 ch2 MG996R feed/pusher; non-lethal foam darts only |
+| Purchase cap | ₹8,000; stationary planning caps ₹7,750 + ₹200 reserve = ₹7,950 (₹50 headroom; arithmetic only, real prices unverified). Walking addendum likely exceeds ₹8,000 — see `docs/BUDGET.md`. |
 | Printing | 220 × 220 × 250 mm bed, target under 600 g printed parts (PLA+ display + PETG structure; CAD planning estimate only) |
 
 ## What exists today and what does not
 
-**In the repository, generated by scripts and checked in this environment:** parametric CadQuery source for the stationary pod, walking base and rough test rig, printable STLs, STEP exports, automated geometry checks and a fit coupon; **uncompiled** firmware source for one ESP32-S3 CAM; a Python dashboard, tracking/calibration/link code and an executable safety reference model with a unit-test suite; wiring table, schematic, power budget and BOM; assembly, printing, safety, protocol, calibration, walking, judging and demo documents.
+**In the repository, generated by scripts and checked in this environment:** parametric CadQuery source for the stationary pod, walking base and rough test rig, 25 printable STLs/STEP exports, automated geometry/clearance/launcher-pinch checks and a fit coupon; **uncompiled** firmware source for one ESP32-S3 CAM; a Python dashboard, tracking/calibration/link code and an executable safety reference model with 95 host unit tests; three-supply wiring table (69 rows), schematic, power budget and BOM; assembly, printing, safety, protocol, calibration, walking, judging and demo documents.
 
-**Not yet done — physical work required before the exhibit can be shown as a working machine:** no purchased parts have been measured, no fit coupon has been printed, no firmware has been compiled with PlatformIO or flashed here (the toolchain is absent on this device), and no live camera, servo, relay, E-stop or dart has been tested. Every one of those gaps is listed in [OPEN_ISSUES.md](OPEN_ISSUES.md) and [SAFETY.md](SAFETY.md).
+**Not yet done — physical work required before the exhibit can be shown as a working machine:** no purchased parts have been measured, no fit coupon or launcher part has been printed, no firmware has been compiled with PlatformIO or flashed here (the toolchain is absent on this device), and no live camera, servo, motor, flywheel, motor driver, relay, E-stop or foam dart has been tested. Every one of those gaps is listed in [OPEN_ISSUES.md](OPEN_ISSUES.md) and [SAFETY.md](SAFETY.md).

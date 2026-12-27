@@ -275,7 +275,8 @@ ControllerOutput SafetyController::tick(uint32_t nowMs, bool armSense, bool fire
   if (estopPressed) {
     estopLatched_ = true;
     armed_ = false;
-    triggerActive_ = false;
+    launchActive_ = false;
+    launchShotCounted_ = false;
     fireReleaseRequired_ = false;
     armCycleReady_ = false;
   }
@@ -310,11 +311,11 @@ ControllerOutput SafetyController::tick(uint32_t nowMs, bool armSense, bool fire
 
   if (estopPressed || !linkFresh) {
     armed_ = false;
-    triggerActive_ = false;
   }
-
-  if (triggerActive_ && (int32_t)(nowMs - triggerUntilMs_) >= 0) {
-    triggerActive_ = false;
+  // Any loss of ARM, heartbeat or E-stop aborts an active launch immediately.
+  if (estopPressed || !linkFresh || !armed_) {
+    launchActive_ = false;
+    launchShotCounted_ = false;
   }
 
   if (!armed_) {
@@ -325,17 +326,44 @@ ControllerOutput SafetyController::tick(uint32_t nowMs, bool armSense, bool fire
     } else if (fireReleaseRequired_) {
       // held from arming/boot: wait for release
     } else if (fireDebounced && !firePrevStable_) {
-      if (!triggerActive_) {
-        triggerActive_ = true;
-        triggerUntilMs_ = nowMs + FIRE_PULL_MS;
-        shotsFired_++;
+      // One debounced physical FIRE edge starts one latched launch sequence.
+      // A new edge while active is ignored (never stacked/extended).
+      if (!launchActive_) {
+        launchActive_ = true;
+        launchStartMs_ = nowMs;
+        launchShotCounted_ = false;
       }
     }
   }
   firePrevStable_ = fireDebounced;
 
-  bool triggerPulled = triggerActive_ && (int32_t)(nowMs - triggerUntilMs_) < 0;
-  uint32_t triggerRemaining = triggerActive_ ? (triggerUntilMs_ - nowMs) : 0;
+  bool flywheelOn = false;
+  bool feedActive = false;
+  String launchPhase = "idle";
+  uint32_t launchRemaining = 0;
+  if (launchActive_) {
+    if (estopPressed || !linkFresh || !armed_) {
+      launchActive_ = false;
+      launchShotCounted_ = false;
+    } else {
+      uint32_t elapsed = nowMs - launchStartMs_;
+      if (elapsed >= FLYWHEEL_SPINUP_MS && !launchShotCounted_) {
+        launchShotCounted_ = true;
+        shotsFired_++;
+      }
+      if (elapsed >= LAUNCH_TOTAL_MS) {
+        launchActive_ = false;
+        launchShotCounted_ = false;
+      } else {
+        if (elapsed < FLYWHEEL_SPINUP_MS) launchPhase = "spinup";
+        else if (elapsed < FLYWHEEL_SPINUP_MS + FEED_PULSE_MS) launchPhase = "feed";
+        else launchPhase = "coast";
+        flywheelOn = true;
+        feedActive = (launchPhase == "feed");
+        launchRemaining = LAUNCH_TOTAL_MS - elapsed;
+      }
+    }
+  }
 
   SafetyState state = estopPressed ? SafetyState::Estop
                       : (armed_ ? SafetyState::Armed : SafetyState::Disarmed);
@@ -365,8 +393,10 @@ ControllerOutput SafetyController::tick(uint32_t nowMs, bool armSense, bool fire
   out.nowMs = nowMs;
   out.state = state;
   out.armed = armed_;
-  out.triggerPulled = triggerPulled;
-  out.triggerRemainingMs = triggerRemaining;
+  out.flywheelOn = flywheelOn;
+  out.feedActive = feedActive;
+  out.launchPhase = launchPhase;
+  out.launchRemainingMs = launchRemaining;
   out.shotsFired = shotsFired_;
   out.mode = mode_;
   out.linkFresh = linkFresh;

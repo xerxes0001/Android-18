@@ -14,7 +14,7 @@ This showcase drives framed `OVIS1` commands through the fake robot link and che
 - boot stays DISARMED with ARM/FIRE held and no valid link;
 - physical ARM off→on cycle with fresh heartbeat;
 - network commands with forbidden `fire`/`trigger` keys are rejected at top level and nested, without changing armed/shot state;
-- one physical FIRE press = one 250 ms trigger pull, holding does not repeat;
+- one physical FIRE press = one flywheel spin-up (350 ms) → feed pusher pulse (250 ms) → retract/coast (150 ms) sequence; holding does not repeat;
 - manual forward and turn-left steps: `disc_down → swing_air → disc_up → push → idle`, with aim updates accepted while the legs move;
 - heartbeat loss (>300 ms) mid-swing settles on the belly disc, disarms and freezes hips; fresh link + ARM cycle + explicit recovery request required;
 - E-stop mid-step latches `ESTOP`, settles on the disc and requires ARM cycle + recovery;
@@ -26,7 +26,10 @@ This showcase drives framed `OVIS1` commands through the fake robot link and che
 |---|---:|
 | `heartbeat_timeout_ms` | 300 |
 | `fire_debounce_ms` | 30 |
-| `fire_pull_ms` | 250 |
+| `flywheel_spinup_ms` | 350 |
+| `feed_pulse_ms` | 250 |
+| `flywheel_coast_ms` | 150 |
+| `launch_total_ms` | 750 |
 | `walk_disc_ms` | 250 |
 | `walk_hip_move_ms` | 350 |
 | `walk_stagger_ms` | 100 |
@@ -37,10 +40,10 @@ This showcase drives framed `OVIS1` commands through the fake robot link and che
 
 | Check | Result | Detail |
 |---|---|---|
-| `boot_disarmed_with_arm_fire_held_no_link` | PASS | high ARM + held FIRE at boot with no heartbeat stays DISARMED and frozen |
+| `boot_disarmed_with_arm_fire_held_no_link` | PASS | high ARM + held FIRE at boot with no heartbeat stays DISARMED, launcher idle and frozen |
 | `arm_requires_fresh_link_off_on_cycle` | PASS | ARM off->on with fresh heartbeat reaches ARMED; boot-high was not an edge |
 | `network_forbidden_keys_rejected_no_state_change` | PASS | top-level fire and nested trigger frames raise ForbiddenKeyError; seq/state unchanged |
-| `physical_fire_one_press_one_250ms_pull` | PASS | debounced physical press starts exactly one 250 ms pull; holding does not repeat |
+| `physical_fire_one_press_one_flywheel_launch_sequence` | PASS | debounced physical press runs exactly one 350 ms spinup -> 250 ms feed pulse -> 150 ms retract/coast; one shot; hold does not repeat |
 | `forward_step_phases_and_cycle` | PASS | disc_down -> swing_air -> disc_up -> push -> idle in 1400 ms; 2 front hips staggered |
 | `aim_update_accepted_during_manual_walk` | PASS | pan=15/tilt=5/flaps=open applied while walking; legs are not paused |
 | `turn_left_step_phases_and_cycle` | PASS | all three hips at +35 deg, staggered 0/100/200 ms; 1600 ms reference cycle |
@@ -50,7 +53,7 @@ This showcase drives framed `OVIS1` commands through the fake robot link and che
 | `fresh_request_after_recovery_walks_one_step` | PASS | after recovery a new edge walks exactly one step (partial step was never counted) |
 | `estop_mid_step_latches_settles_and_requires_cycle` | PASS | E-stop latches ESTOP + settles on disc; release alone stays DISARMED until ARM cycle |
 | `tracking_sim_fake_link_end_to_end` | PASS | synthetic-person tracking -> framed commands -> fake controller telemetry at 20 Hz |
-| `all_telemetry_frames_parsed` | PASS | 679/679 scenario ticks produced valid CRC-framed telemetry |
+| `all_telemetry_frames_parsed` | PASS | 779/779 scenario ticks produced valid CRC-framed telemetry |
 | `final_scenario_state` | PASS | final state ARMED/idle after 1 simulated shot and 3 completed steps |
 
 ## Walking reference scenarios
@@ -75,8 +78,9 @@ The forward/turn cycle values are **reference-model timings** (250 ms disc down/
 ## Physical FIRE reference result
 
 - Raw press at **200 ms**; debounced edge at **230 ms**.
-- Trigger pulse length: **250 ms** (requested initial remaining: 250 ms).
-- Shots fired after press and full hold: **1**; hold did not repeat: **True**.
+- Launch phase order: **spinup → feed → coast → idle**; spin-up **350 ms**, feed pulse **250 ms**, retract/coast **150 ms** (total **750 ms**; initial remaining **750 ms**).
+- Flywheel motors on through the active sequence: **True**; feed active only during feed phase: **True**.
+- Shots counted at feed start: **1**; shots after press and full hold: **1**; hold did not repeat: **True**.
 
 ## Network guard reference result
 
@@ -100,9 +104,9 @@ The forward/turn cycle values are **reference-model timings** (250 ms disc down/
 
 ## Scenario counters
 
-- Ticks: **679**; accepted framed commands: **677**; rejected forbidden frames: **2**.
-- Telemetry parsed / errors: **679** / **0**.
-- Simulated scenario time: **7520 ms**; completed walking steps: **3**; simulated shots: **1**.
+- Ticks: **779**; accepted framed commands: **777**; rejected forbidden frames: **2**.
+- Telemetry parsed / errors: **779** / **0**.
+- Simulated scenario time: **8320 ms**; completed walking steps: **3**; simulated shots: **1**.
 
 ## Reproduce
 
@@ -116,4 +120,4 @@ PYTHONPATH=software python3 -m ovis.showcase \
 
 ## What remains unverified
 
-Firmware compilation/flashing, ESP32 timing, UDP/Wi-Fi/MJPEG behavior, PCA9685/servo outputs, real trigger measurement, E-stop/ARM hardware cuts, current/thermal margins, camera FOV through the shell slit, printed fits, walking speed/turn/slip, over-centre hold and the 1.3 kg rough-rig gate are all **UNRUN** here. Track them in [`OPEN_ISSUES.md`](OPEN_ISSUES.md).
+Firmware compilation/flashing, ESP32 timing, UDP/Wi-Fi/MJPEG behavior, PCA9685/servo outputs, real motor/flywheel spin-up/RPM/launch, dart feed/pusher linkage, E-stop/ARM hardware cuts, dual-motor current/thermal margins, camera FOV through the shell slit, printed fits, walking speed/turn/slip, over-centre hold and the 1.3 kg rough-rig gate are all **UNRUN** here. Track them in [`OPEN_ISSUES.md`](OPEN_ISSUES.md).

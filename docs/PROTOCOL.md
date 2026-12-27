@@ -86,8 +86,8 @@ telemetry. No partial application occurs.
 ## 3. Safety semantics of accepted commands
 
 - Accepted commands may only change `mode`, aim `pan`/`tilt`, `flaps`, and in manual mode a
-  **fresh edge** of `walk` direction/`halt`. They cannot arm, fire, move servo trigger, or
-  bypass E-stop/heartbeat/ARM state.
+  **fresh edge** of `walk` direction/`halt`. They cannot arm, fire, spin the flywheel motors,
+  move the feed/pusher servo, or bypass E-stop/heartbeat/ARM state.
 - A valid command with `hb:true` refreshes heartbeat. It does not arm by itself; physical ARM
   off→on cycle is still required.
 - **Edge-triggered walk:** a direction request starts one step only when previous accepted walk
@@ -95,10 +95,10 @@ telemetry. No partial application occurs.
   `halt` aborts/settles. Leaving `manual`, ARM off, E-stop, link loss, or abort clears queue and
   settles; no auto-resume.
 - **Heartbeat timeout >300 ms:** telemetry `heartbeat_fault=true`, `link=false`, aim frozen
-  (`pan`/`tilt` null in telemetry; servo holds last pulse), wings closed, trigger dropped,
-  walking settles, disarmed; reconnect alone does not arm/resume. Fresh heartbeat + ARM off→on
-  cycle required.
-- Tracking never sends walk commands; detection/tracking modules have no walk or trigger path.
+  (`pan`/`tilt` null in telemetry; servo holds last pulse), wings closed, flywheel motors off,
+  feed/pusher rest, walking settles, disarmed; any active launch aborts immediately; reconnect
+  alone does not arm/resume. Fresh heartbeat + ARM off→on cycle required.
+- Tracking never sends walk commands; detection/tracking modules have no walk or launch/fire path.
 
 ## 4. Telemetry JSON
 
@@ -118,7 +118,8 @@ Fields emitted by planned firmware (uncompiled source) and/or simulator:
 |---|---|
 | `v`, `seq`, `ts_ms`, `token`, `boot_token`, `fw` | version, telemetry counter, uptime ms, boot token, firmware version string |
 | `state`, `armed`, `estop`, `estop_latched` | `DISARMED`/`ARMED`/`ESTOP`; logic states |
-| `trigger`, `trigger_remaining_ms`, `shots`, `fire_release_required` | 250 ms trigger pulse status/count and held-FIRE release requirement |
+| `flywheel_on`, `feed_active`, `launch_phase`, `launch_remaining_ms` | twin-flywheel launch sequence status: `launch_phase` is `idle`/`spinup`/`feed`/`coast`; `flywheel_on` true during spinup 350 ms + feed 250 ms + coast 150 ms; `feed_active` true only during feed 250 ms; remaining time in phase/sequence per firmware source (uncompiled; verify semantics on hardware) |
+| `shots`, `fire_release_required` | shot counter (increments when feed phase starts) and held-FIRE release requirement |
 | `link`, `heartbeat_fault`, `freeze_aim` | heartbeat freshness/fault and aim freeze |
 | `mode`, `pan`, `tilt`, `flaps` | current network-requested mode/aim/flaps (`pan`/`tilt` null when frozen) |
 | `walk_state`, `walk_kind`, `walk_steps`/`walk_step_count` | gait phase (`idle`, `disc_down`, `swing_air`, `disc_up`, `push`, `settled`, `recover_home`, `recover_up`), active direction, completed steps |
@@ -142,8 +143,10 @@ PYTHONPATH=software python3 -m unittest discover -s software/tests -v
 
 Coverage includes CRC/frame round trips, corrupted CRC/truncation/bad magic, token generation/
 mismatch, sequence wrap/duplicate/stale, ranges/enums, forbidden keys at top level and nested
-objects/lists, case/whitespace variants, telemetry parsing, no network arm/fire path, one-press
-FIRE rules, heartbeat/E-stop/ARM cycles, walking edge/stagger/abort/settle/no tracking→walk path.
+objects/lists, case/whitespace variants, telemetry parsing, no network arm/fire/launch path,
+one-press FIRE latched launch-sequence rules (spinup/feed/coast, hold no-repeat, press-while-active
+ignored, abort on E-stop/heartbeat/ARM loss), heartbeat/E-stop/ARM cycles, walking edge/stagger/
+abort/settle/no tracking→walk path. The suite currently has **95 tests** (all passing on the host).
 
 **Not verified:** firmware protocol parser compile/behavior on ESP32, UDP socket/Wi-Fi timing,
 MJPEG stream, drop/latency, or 20 Hz telemetry on hardware. All are unrun.

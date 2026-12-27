@@ -17,7 +17,14 @@ class ShowcaseTests(unittest.TestCase):
         self.assertTrue(first["passed"], first["failed_checks"])
         self.assertEqual(first["checks_passed"], first["checks_total"])
         self.assertEqual(first, second)
-        self.assertEqual(first["physical_fire"]["trigger_pull_ms"], 250)
+        self.assertEqual(first["physical_fire"]["flywheel_spinup_ms"], 350)
+        self.assertEqual(first["physical_fire"]["feed_pulse_ms"], 250)
+        self.assertEqual(first["physical_fire"]["flywheel_coast_ms"], 150)
+        self.assertEqual(first["physical_fire"]["total_launch_ms"], 750)
+        self.assertEqual(
+            first["physical_fire"]["launch_phase_order"],
+            ["spinup", "feed", "coast", "idle"],
+        )
         self.assertTrue(first["physical_fire"]["hold_did_not_repeat"])
         self.assertEqual(first["network_guard"]["rejected_commands"], 2)
         self.assertEqual(first["walking"]["forward"]["phase_order"],

@@ -73,12 +73,12 @@ def tilt_servo():
 
 
 @lru_cache(maxsize=1)
-def trigger_servo():
-    """Trigger MG996R lying on cradle bridge, shaft along +X, Z248-267.7."""
+def feed_servo():
+    """Feed/pusher MG996R lying on cradle bridge, shaft along +X, Z248-267.7."""
     case = box(-21.0, 15.0, -38.85, 1.85, 248.0, 248.0 + P.MG996R_BODY[1])
     spline = cyl_x(-18.5, 248.0 + P.MG996R_BODY[1] / 2.0, 3.0, 15.0, 15.0 + P.MG996R_SPLINE_L)
-    return Ref("trigger_mg996r", case.union(spline), "servo", 55.0, "MG996R",
-               "on cradle bridge Z248; horn/pushrod to blaster trigger")
+    return Ref("feed_mg996r", case.union(spline), "servo", 55.0, "MG996R",
+               "on cradle bridge Z248; horn/pushrod to single-dart feed; +5 V gated by ARM relay")
 
 
 @lru_cache(maxsize=1)
@@ -215,7 +215,11 @@ def electronics_refs():
                   "74AHCT125 module", "LED ring data level shifter; ≤25% brightness in firmware")
     buck = Ref("buck_5v_3v3", box(35.0, 55.0, -10.0, 5.0, 67.5, 75.5), "electronics", 8.0,
                "buck converter module", "stack/module envelope assumption; verify against purchased board")
-    return [pca, esp, shifter, buck]
+    motor_driver = Ref("dual_flywheel_motor_driver",
+                       box(26.0, 50.0, -32.0, -14.0, 67.5, 75.5), "electronics", 12.0,
+                       "dual H-bridge / dual MOSFET motor driver",
+                       "base lower layer right-rear quadrant, clear of walking rear hip and ESP32; planning envelope 24x18x8; PWM from GPIO47, motor power from ARM/E-stop-gated rail; verify actual board")
+    return [pca, esp, shifter, buck, motor_driver]
 
 
 @lru_cache(maxsize=1)
@@ -228,15 +232,16 @@ def external_power_refs():
     return [
         Ref("relay_arm_module", box(-P.RELAY_MODULE[0] / 2.0, P.RELAY_MODULE[0] / 2.0,
                                     -P.RELAY_MODULE[1] / 2.0, P.RELAY_MODULE[1] / 2.0,
-                                    0.0, P.RELAY_MODULE[2]), "external_power", 25.0, "5V relay module",
-            "inline external/leash power pack; not modelled inside base"),
-        Ref("fuse_5a", box(-10.0, 10.0, -10.0, 10.0, 0.0, 12.0), "external_power", 8.0, "5 A fuse holder",
-            "inline external power pack"),
+                                    0.0, P.RELAY_MODULE[2]), "external_power", 25.0,
+            "2-pole ARM relay module (DPST-NO planning)",
+            "inline external/leash power pack; pole A feed +5 V, pole B motor driver VM; not modelled inside base"),
+        Ref("fuse_5a", box(-10.0, 10.0, -10.0, 10.0, 0.0, 12.0), "external_power", 8.0, "5 A servo fuse holder",
+            "inline external power pack; separate 6 A motor fuse is in motor adapter lead"),
     ]
 
 
 # ---------------------------------------------------------------------------
-# Camera / LED ring / trigger-side references (tilt with cradle)
+# Camera / LED ring references on the tilting cradle
 # ---------------------------------------------------------------------------
 
 
@@ -256,21 +261,49 @@ def camera_refs():
 
 
 @lru_cache(maxsize=1)
-def blaster_envelope():
-    x0, x1, y0, y1, z0, z1 = P.BLASTER_ENV
-    return Ref("blaster_envelope_140x45x90", box(x0, x1, y0, y1, z0, z1), "blaster", 200.0,
-               "stock foam-dart blaster ≤200 g",
-               "bookkeeping envelope only; physical blaster must be weighed and fit-checked")
+def launcher_motor_refs():
+    """Two 5 V brushed DC motors side-by-side behind the flywheels (ASSUMPTION)."""
+    refs = []
+    for side, sx in (("left", -1.0), ("right", 1.0)):
+        body = cyl_y(sx * P.FLYWHEEL_X, P.FLYWHEEL_AXIS_Z,
+                      P.MOTOR_BODY_D / 2.0, P.MOTOR_Y0, P.MOTOR_Y1)
+        refs.append(Ref(
+            f"launcher_motor_{side}", body, "launcher_motor", 20.0,
+            "5 V brushed DC motor",
+            "130/180-class Ø20 x 22 mm planning envelope; shaft along +Y; "
+            "one motor wired reversed for counter-rotation; weigh/measure actual motor",
+        ))
+    return refs
+
+
+@lru_cache(maxsize=1)
+def flywheel_refs():
+    """Two counter-rotating flywheel envelopes around the dart path (ASSUMPTION)."""
+    refs = []
+    for side, sx in (("left", -1.0), ("right", 1.0)):
+        wheel = cyl_y(sx * P.FLYWHEEL_X, P.FLYWHEEL_AXIS_Z,
+                      P.FLYWHEEL_R, P.FLYWHEEL_Y0, P.FLYWHEEL_Y1)
+        refs.append(Ref(
+            f"flywheel_{side}", wheel, "flywheel", 5.0,
+            "flywheel Ø26 x 9 mm",
+            "counter-rotating rim each side of X=0; 11.6 mm dry gap pinches 12.7 mm foam dart",
+        ))
+    return refs
+
+
+@lru_cache(maxsize=1)
+def launcher_refs():
+    """All non-printed twin-motor flywheel launcher references (tilt with cradle)."""
+    return launcher_motor_refs() + flywheel_refs()
 
 
 @lru_cache(maxsize=1)
 def trim_ballast_ref():
-    """Optional steel trim washers in the cradle rear pocket (COM tuning)."""
-    # Cylinder stack centred x=0, y=-52, z=205; mass placeholder adjusted in
-    # checks/README after COM calculation.  Geometry is inside the pocket.
-    s = cyl_y(0.0, 205.0, 14.0, -56.8, -48.0)
-    return Ref("trim_ballast_pocket", s, "trim_ballast", 0.0, "steel washers (optional)",
-               "empty reference envelope; mass/placement selected only if needed for 15 mm COM target")
+    """Captive steel trim ballast in the cradle rear pocket (COM tuning)."""
+    x0, x1, y0, y1, z0, z1 = P.TRIM_BALLAST_ZONE
+    return Ref("trim_ballast_steel", box(x0, x1, y0, y1, z0, z1), "trim_ballast",
+               P.TRIM_BALLAST_MASS_G, "steel ballast ~25 g",
+               "captive trim mass in rear pocket to keep tilt cradle COM within 15 mm after redesigning the launcher as twin flywheels")
 
 
 @lru_cache(maxsize=1)
@@ -300,8 +333,9 @@ def rig_dummy_weight():
 # ---------------------------------------------------------------------------
 
 
-def stationary_refs(include_ballast=True, include_blaster=True, include_camera=True):
-    refs = [pan_servo(), tilt_servo(), trigger_servo(), tilt_bearing()]
+def stationary_refs(include_ballast=True, include_launcher=True, include_camera=True,
+                    include_trim_ballast=True):
+    refs = [pan_servo(), tilt_servo(), feed_servo(), tilt_bearing()]
     refs += wing_servos()
     refs += wing_hinge_pins()
     refs += electronics_refs()
@@ -309,13 +343,16 @@ def stationary_refs(include_ballast=True, include_blaster=True, include_camera=T
         refs.append(ballast_plate_stationary())
     if include_camera:
         refs += camera_refs()
-    if include_blaster:
-        refs.append(blaster_envelope())
+    if include_launcher:
+        refs += launcher_refs()
+    if include_trim_ballast:
+        refs.append(trim_ballast_ref())
     return refs
 
 
-def walking_refs(include_ballast=True, include_blaster=True, include_camera=True):
-    refs = [pan_servo(), tilt_servo(), trigger_servo(), tilt_bearing()]
+def walking_refs(include_ballast=True, include_launcher=True, include_camera=True,
+                 include_trim_ballast=True):
+    refs = [pan_servo(), tilt_servo(), feed_servo(), tilt_bearing()]
     refs += wing_servos()
     refs += wing_hinge_pins()
     refs += electronics_refs()
@@ -327,8 +364,10 @@ def walking_refs(include_ballast=True, include_blaster=True, include_camera=True
         refs.append(ballast_plate_walking())
     if include_camera:
         refs += camera_refs()
-    if include_blaster:
-        refs.append(blaster_envelope())
+    if include_launcher:
+        refs += launcher_refs()
+    if include_trim_ballast:
+        refs.append(trim_ballast_ref())
     return refs
 
 

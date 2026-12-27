@@ -10,19 +10,19 @@
 
 // ---------------- Safety / build status ----------------
 // Boot disarmed, no network arm/fire path, physical FIRE only.
-#define FW_VERSION "0.1.0-source-uncompiled"
+#define FW_VERSION "0.2.0-source-uncompiled"
 
 // ------ Pin map: brief-mandated direct safety/status GPIOs (servo PWM is I2C PCA9685) ------
 #define PIN_I2C_SDA       1     // PCA9685 SDA
 #define PIN_I2C_SCL       2     // PCA9685 SCL
 #define PIN_LED_RING      41    // WS2812 data through 74AHCT125 level shifter
 #define PIN_FIRE_BUTTON   42    // physical FIRE button to GND, internal pull-up; pressed = LOW
-#define PIN_ARM_SENSE     38    // divided ARM-switched trigger rail sense (also SD_CMD: microSD EMPTY)
-#define PIN_ESTOP_SENSE   39    // divider from E-stop-switched 5 V servo rail: rail up=HIGH, E-stop/fuse loss=LOW (also SD_CLK: microSD EMPTY)
-// Spare GPIOs reserved by brief: 14, 21, 47.
+#define PIN_ARM_SENSE     38    // divided ARM-switched servo/motor rail sense (also SD_CMD: microSD EMPTY)
+#define PIN_ESTOP_SENSE   39    // divider from E-stop-switched 5 V servo/motor rail: rail up=HIGH, E-stop/fuse loss=LOW (also SD_CLK: microSD EMPTY)
+#define PIN_FLYWHEEL_PWM  47    // dual flywheel motor driver PWM/enable; physical ARM/E-stop rail gates motor power. ASSUMPTION: verify GPIO47 is free/usable on the actual FNK0085 board and that PWM=0 is off.
+// Remaining spare GPIOs reserved by brief: 14, 21 (kept as inputs).
 #define PIN_SPARE_14      14
 #define PIN_SPARE_21      21
-#define PIN_SPARE_47      47
 
 // FIRE button and E-stop electrical levels (documented in docs/WIRING.md):
 #define FIRE_PRESSED_LEVEL   LOW   // button to GND with internal pull-up
@@ -38,7 +38,7 @@
 enum ServoChannel : uint8_t {
   CH_PAN = 0,
   CH_TILT = 1,
-  CH_TRIGGER = 2,
+  CH_FEED = 2,            // feed/pusher MG996R on cradle bridge (former trigger channel)
   CH_WING_LEFT = 3,
   CH_WING_RIGHT = 4,
   CH_HIP_FRONT_LEFT = 5,
@@ -60,10 +60,15 @@ enum ServoChannel : uint8_t {
 #define TILT_US_PER_DEG       8.0f
 #define TILT_CENTER_US     1500
 
-// Trigger MG996R: hardware power-gated by ARM relay; logic pulses only on
-// physical FIRE edge.  Keep mechanical stops so TRIGGER_REST_US fully releases.
-#define TRIGGER_REST_US    1500
-#define TRIGGER_PULL_US    1050
+// Feed/pusher MG996R: hardware power-gated by ARM/E-stop rail; logic pushes
+// only during the launch feed pulse triggered by a physical FIRE edge.  Keep
+// mechanical stops so FEED_REST_US fully retracts/clears the dart guide.
+#define FEED_REST_US       1500
+#define FEED_PUSH_US       1050
+// Flywheel motor driver: 0 = off, 255 = 100% PWM (no tachometer/closed loop).
+// Counter-rotation is set by reversed motor wiring/strapping on the driver;
+// the exact driver board input polarity must be bench-verified.
+#define FLYWHEEL_PWM_DUTY   255
 
 #define WING_CLOSED_US     1450
 #define WING_OPEN_US       1650
@@ -79,7 +84,14 @@ enum ServoChannel : uint8_t {
 // ---------------- Timing / safety limits ----------------
 #define HEARTBEAT_TIMEOUT_MS 300
 #define FIRE_DEBOUNCE_MS      30
-#define FIRE_PULL_MS         250
+// One physical FIRE press latches one launch: spin-up motors -> feed pulse ->
+// retract/coast (motors still spinning) -> idle/motors off.  Planning values
+// only; tune against real 5 V motors, wheels, dart and feed linkage.  E-stop,
+// heartbeat >300 ms loss or ARM loss aborts immediately.
+#define FLYWHEEL_SPINUP_MS   350
+#define FEED_PULSE_MS        250
+#define FLYWHEEL_COAST_MS    150
+#define LAUNCH_TOTAL_MS      (FLYWHEEL_SPINUP_MS + FEED_PULSE_MS + FLYWHEEL_COAST_MS)
 #define PAN_MIN_DEG         -80.0f
 #define PAN_MAX_DEG          80.0f
 #define TILT_MIN_DEG        -10.0f
@@ -113,7 +125,7 @@ enum ServoChannel : uint8_t {
 // are ARM/ESTOP sense and the SD slot must remain EMPTY.
 // ASSUMPTION: verify this DVP pin map against the actual Freenove FNK0085
 // board schematic/silkscreen before flashing.  Pins chosen avoid all brief-
-// mandated GPIOs (1,2,38,39,41,42,14,21,47).
+// mandated GPIOs (1,2,38,39,41,42,14,21); GPIO47 is flywheel PWM.
 #define CAM_PIN_PWDN        -1
 #define CAM_PIN_RESET       -1
 #define CAM_PIN_XCLK        15

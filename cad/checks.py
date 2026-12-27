@@ -18,7 +18,7 @@ import parts_stationary as S
 import parts_walking as W
 import assembly as A
 import refs as R
-from util import bbox
+from util import bbox, box
 
 
 # ---------------------------------------------------------------------------
@@ -189,6 +189,10 @@ def geometry_report():
         "foot_angles_deg": P.LEG_ANGLES_DEG,
         "ballast_mass_steel_g": round(R.ballast_plate_mass_g(), 2),
         "ballast_plate_bbox_walking_mm": [round(x, 2) for x in bbox(R.ballast_plate_walking().shape)],
+        "launcher_flywheel_gap_mm": round(2.0 * P.FLYWHEEL_X - 2.0 * P.FLYWHEEL_R, 3),
+        "launcher_dart_diameter_mm": P.DART_D,
+        "launcher_dart_length_mm": P.DART_LENGTH,
+        "launcher_dart_compression_mm": round(P.DART_D - (2.0 * P.FLYWHEEL_X - 2.0 * P.FLYWHEEL_R), 3),
     }
 
 
@@ -202,10 +206,12 @@ def sweep_tilt_check():
     left, right = S.shell_halves()
     movers_base = [
         ("cradle", stat["cradle"].shape),
+        ("launcher_mount", stat["launcher_mount"].shape),
         ("camera_mount", stat["camera_mount"].shape),
-        ("trigger_mg996r", R.trigger_servo().shape),
+        ("feed_mg996r", R.feed_servo().shape),
     ] + [(r.name, r.shape) for r in R.camera_refs()]
-    movers_base.append(("blaster_envelope", R.blaster_envelope().shape))
+    movers_base += [(r.name, r.shape) for r in R.launcher_refs()]
+    movers_base.append(("trim_ballast_steel", R.trim_ballast_ref().shape))
     fixed = [
         ("shell_left", left), ("shell_right", right),
         ("tilt_yoke", stat["tilt_yoke"].shape),
@@ -229,7 +235,7 @@ def sweep_pan_check():
     stat = A.group_map(A.placed_stationary_parts(False))
     walk = A.group_map(A.placed_walking_parts(False))
     moving_names = ["turntable", "shell_left", "shell_right", "wing_left", "wing_right",
-                    "tilt_yoke", "cradle", "camera_mount"]
+                    "tilt_yoke", "cradle", "launcher_mount", "camera_mount"]
     movers_base = [(n, stat[n].shape) for n in moving_names]
     fixed = [
         ("base_drum_stat", stat["base_drum"].shape),
@@ -351,7 +357,7 @@ def disc_stroke_check():
     parts = [(p.name, p.shape) for p in walk if p.name not in
              ("belly_disc", "disc_crank", "disc_link")]
     refs = [(r.name, r.shape) for r in R.walking_refs()
-            if r.name not in ("blaster_envelope_140x45x90", "guide_rod_0", "guide_rod_1")]
+            if r.name not in ("guide_rod_0", "guide_rod_1")]
     # Extended disc + rods translated -18 relative to body.
     disc_ext = W.belly_disc().translate((0, 0, P.DISC_Z_STOW_BOTTOM - P.DISC_STROKE_DOWN))
     rods_ext = [(r.name, r.shape.translate((0, 0, -P.DISC_STROKE_DOWN))) for r in R.guide_rods_stowed()]
@@ -366,6 +372,60 @@ def disc_stroke_check():
     res0r = max_pair_overlap([("disc_crank_stowed", crank0), ("disc_link_stowed", link0)], refs)
     return {"extended_vs_parts": res_parts, "extended_vs_refs": res_refs,
             "stowed_drive_vs_parts": res0p, "stowed_drive_vs_refs": res0r}
+
+
+def launcher_check():
+    """Verify the twin counter-rotating flywheel geometry and dart path.
+
+    This is a CAD/planning-geometry check only: it verifies that the dry wheel
+    gap is slightly smaller than the assumed foam dart, the wheels sit inside
+    the front service aperture, and the central dart path is free of printed
+    parts and other reference envelopes (the flywheel compression itself is
+    the one intentional overlap).  Flywheel RPM, nip force, motor current and
+    actual dart launch are **UNRUN** physical tests.
+    """
+    gap = 2.0 * P.FLYWHEEL_X - 2.0 * P.FLYWHEEL_R
+    compression = P.DART_D - gap
+    wheel_outer_half_x = P.FLYWHEEL_X + P.FLYWHEEL_R
+    aperture_half_x = P.APERTURE_W / 2.0
+    wheel_z0 = P.FLYWHEEL_AXIS_Z - P.FLYWHEEL_R
+    wheel_z1 = P.FLYWHEEL_AXIS_Z + P.FLYWHEEL_R
+    dart_y0 = P.DART_GUIDE_Y0
+    dart_y1 = 100.0
+    channel = box(
+        -P.DART_D / 2.0, P.DART_D / 2.0,
+        dart_y0, dart_y1,
+        P.FLYWHEEL_AXIS_Z - P.DART_D / 2.0,
+        P.FLYWHEEL_AXIS_Z + P.DART_D / 2.0,
+    )
+    parts = [(p.name, p.shape) for p in A.placed_stationary_parts(False)]
+    refs = [(r.name, r.shape) for r in R.stationary_refs() if r.category != "flywheel"]
+    channel_parts = max_pair_overlap([("dart_channel", channel)], parts)
+    channel_refs = max_pair_overlap([("dart_channel", channel)], refs)
+    return {
+        "dart_diameter_mm": P.DART_D,
+        "dart_length_mm": P.DART_LENGTH,
+        "flywheel_od_mm": P.FLYWHEEL_OD,
+        "flywheel_width_mm": P.FLYWHEEL_WIDTH,
+        "flywheel_gap_mm": round(gap, 3),
+        "dart_compression_mm": round(compression, 3),
+        "gap_compresses_foam_dart": bool(0.2 <= compression <= P.DART_D * 0.25),
+        "flywheel_centres_x_mm": [-round(P.FLYWHEEL_X, 2), round(P.FLYWHEEL_X, 2)],
+        "flywheel_axis_y_mm": P.FLYWHEEL_AXIS_Y,
+        "flywheel_axis_z_mm": P.FLYWHEEL_AXIS_Z,
+        "firing_axis_on_tilt_axis": bool(abs(P.FLYWHEEL_AXIS_Z - P.TILT_AXIS_Z) < 1e-6),
+        "wheel_outer_half_width_mm": round(wheel_outer_half_x, 2),
+        "front_aperture_half_width_mm": round(aperture_half_x, 2),
+        "wheels_inside_aperture_width": bool(wheel_outer_half_x < aperture_half_x),
+        "wheel_aperture_side_margin_mm": round(aperture_half_x - wheel_outer_half_x, 2),
+        "wheel_z_span_mm": [round(wheel_z0, 2), round(wheel_z1, 2)],
+        "aperture_z_span_mm": [P.APERTURE_Z0, P.APERTURE_Z1],
+        "wheels_inside_aperture_height": bool(wheel_z0 > P.APERTURE_Z0 and wheel_z1 < P.APERTURE_Z1),
+        "dart_channel_bbox_mm": [round(x, 2) for x in bbox(channel)],
+        "dart_channel_vs_printed": channel_parts,
+        "dart_channel_vs_refs_except_flywheels": channel_refs,
+        "note": "Planning geometry only; wheel compression, guard/finger clearance and launch performance are UNRUN physical tests",
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -456,12 +516,16 @@ def mass_and_com_report():
     stat = A.group_map(A.placed_stationary_parts(False))
     cradle_items = [
         ("cradle", stat["cradle"].shape, stat["cradle"].mass_g()),
+        ("launcher_mount", stat["launcher_mount"].shape, stat["launcher_mount"].mass_g()),
         ("camera_mount", stat["camera_mount"].shape, stat["camera_mount"].mass_g()),
-        ("trigger_mg996r", R.trigger_servo().shape, R.trigger_servo().mass_g),
+        ("feed_mg996r", R.feed_servo().shape, R.feed_servo().mass_g),
     ]
     for r in R.camera_refs():
         cradle_items.append((r.name, r.shape, r.mass_g))
-    cradle_items.append(("blaster_envelope", R.blaster_envelope().shape, R.blaster_envelope().mass_g))
+    for r in R.launcher_refs():
+        cradle_items.append((r.name, r.shape, r.mass_g))
+    trim = R.trim_ballast_ref()
+    cradle_items.append((trim.name, trim.shape, trim.mass_g))
     m_tot = sum(m for _, _, m in cradle_items)
     cy = sum(m * part_center(sh)[1] for _, sh, m in cradle_items) / m_tot
     cz = sum(m * part_center(sh)[2] for _, sh, m in cradle_items) / m_tot
@@ -472,8 +536,8 @@ def mass_and_com_report():
         "tilt_axis_yz_mm": [0.0, P.TILT_AXIS_Z],
         "distance_from_tilt_axis_mm": round(tilt_dist, 2),
         "within_15mm_target": bool(tilt_dist <= 15.0),
-        "trim_ballast_mass_used_g": 0.0,
-        "note": "cradle+camera_mount+trigger servo+camera/LED refs+200 g blaster reference",
+        "trim_ballast_mass_used_g": round(trim.mass_g, 2),
+        "note": "cradle+launcher_mount+feed servo+camera/LED refs+2 motors+2 flywheels+captive trim ballast",
     }
     return out
 
@@ -491,6 +555,10 @@ def ref_counts():
         "walking_servos_total": sum(r.category == "servo" for r in R.walking_refs()),
         "walking_mg996r": sum(r.category == "servo" and r.material == "MG996R" for r in R.walking_refs()),
         "walking_sg90": sum(r.category == "servo" and r.material == "SG90" for r in R.walking_refs()),
+        "stationary_launcher_motors": sum(r.category == "launcher_motor" for r in R.stationary_refs()),
+        "walking_launcher_motors": sum(r.category == "launcher_motor" for r in R.walking_refs()),
+        "stationary_flywheels": sum(r.category == "flywheel" for r in R.stationary_refs()),
+        "walking_flywheels": sum(r.category == "flywheel" for r in R.walking_refs()),
     }
 
 
@@ -507,6 +575,7 @@ def run_all(include_static=True):
             "wings": wing_clearance_check(),
             "walking_legs": walking_leg_swing_check(),
             "disc_stroke": disc_stroke_check(),
+            "launcher": launcher_check(),
         },
         "masses_com": mass_and_com_report(),
         "reference_counts": ref_counts(),

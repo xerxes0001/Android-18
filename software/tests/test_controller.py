@@ -4,9 +4,12 @@ import unittest
 
 from ovis import protocol
 from ovis.controller_model import (
+    FEED_PULSE_MS,
     FIRE_DEBOUNCE_MS,
-    FIRE_PULL_MS,
+    FLYWHEEL_COAST_MS,
+    FLYWHEEL_SPINUP_MS,
     HEARTBEAT_TIMEOUT_MS,
+    LAUNCH_TOTAL_MS,
     ControllerModel,
 )
 
@@ -166,7 +169,7 @@ class FireTests(unittest.TestCase):
     @staticmethod
     def press(h):
         # First tick sees raw transition; after debounce window the press is
-        # stable and the 250 ms pull starts on this tick.
+        # stable and starts the spin-up phase on this tick.
         h.step(dt=10, fire=True)
         return h.step(dt=FIRE_DEBOUNCE_MS, fire=True)
 
@@ -175,43 +178,107 @@ class FireTests(unittest.TestCase):
         h.step(dt=10, fire=False)
         h.step(dt=FIRE_DEBOUNCE_MS, fire=False)
 
-    def test_one_press_one_250ms_pull(self):
+    def test_one_press_one_flywheel_launch_sequence(self):
         h = self.armed_harness()
-        shots = h.model.tick(h.now, arm_switch=True).shots_fired
+        base = h.model.tick(h.now, arm_switch=True).shots_fired
         out = self.press(h)
-        self.assertTrue(out.trigger_pulled)
-        self.assertEqual(out.shots_fired, shots + 1)
-        self.assertEqual(out.trigger_remaining_ms, FIRE_PULL_MS)
-        # Hold through the full pull: no repeat.
+        # Debounced edge starts spin-up immediately; no shot yet.
+        self.assertEqual(out.launch_phase, "spinup")
+        self.assertTrue(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.shots_fired, base)
+        self.assertEqual(out.launch_remaining_ms, LAUNCH_TOTAL_MS)
+        self.assertEqual(LAUNCH_TOTAL_MS, FLYWHEEL_SPINUP_MS + FEED_PULSE_MS + FLYWHEEL_COAST_MS)
+
+        # Spin-up lasts exactly 350 ms: feed starts and shot counts at 350 ms.
+        out = h.step(dt=FLYWHEEL_SPINUP_MS - 10, fire=True)
+        self.assertEqual(out.launch_phase, "spinup")
+        self.assertTrue(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.shots_fired, base)
+        self.assertEqual(out.launch_remaining_ms, FEED_PULSE_MS + FLYWHEEL_COAST_MS + 10)
+
+        out = h.step(dt=10, fire=True)
+        self.assertEqual(out.launch_phase, "feed")
+        self.assertTrue(out.flywheel_on)
+        self.assertTrue(out.feed_active)
+        self.assertEqual(out.shots_fired, base + 1)
+        self.assertEqual(out.launch_remaining_ms, FEED_PULSE_MS + FLYWHEEL_COAST_MS)
+
+        # Feed pulse lasts exactly 250 ms, then pusher releases and motors coast.
+        out = h.step(dt=FEED_PULSE_MS - 10, fire=True)
+        self.assertEqual(out.launch_phase, "feed")
+        self.assertTrue(out.feed_active)
+        out = h.step(dt=10, fire=True)
+        self.assertEqual(out.launch_phase, "coast")
+        self.assertTrue(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.shots_fired, base + 1)
+        self.assertEqual(out.launch_remaining_ms, FLYWHEEL_COAST_MS)
+
+        # Coast lasts exactly 150 ms, then both motors stop and phase is idle.
+        out = h.step(dt=FLYWHEEL_COAST_MS - 10, fire=True)
+        self.assertEqual(out.launch_phase, "coast")
+        self.assertTrue(out.flywheel_on)
+        out = h.step(dt=10, fire=True)
+        self.assertEqual(out.launch_phase, "idle")
+        self.assertFalse(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.launch_remaining_ms, 0)
+        self.assertEqual(out.shots_fired, base + 1)
+
+        # Holding FIRE through and after completion never repeats.
         for _ in range(40):
             out = h.step(dt=10, fire=True)
-        self.assertEqual(out.shots_fired, shots + 1)
-        self.assertFalse(out.trigger_pulled)
-        # Release and press again -> new shot.
+            self.assertEqual(out.launch_phase, "idle")
+            self.assertFalse(out.flywheel_on)
+            self.assertEqual(out.shots_fired, base + 1)
+
+        # Release and press again -> one new launch.
         self.release(h)
         out = self.press(h)
-        self.assertEqual(out.shots_fired, shots + 2)
-        self.assertTrue(out.trigger_pulled)
+        self.assertEqual(out.launch_phase, "spinup")
+        self.assertTrue(out.flywheel_on)
+        self.assertEqual(out.shots_fired, base + 1)
+        out = h.step(dt=FLYWHEEL_SPINUP_MS, fire=True)
+        self.assertEqual(out.launch_phase, "feed")
+        self.assertEqual(out.shots_fired, base + 2)
 
-    def test_press_during_pull_does_not_stack(self):
-        h = self.armed_harness()
-        out1 = self.press(h)
-        base = out1.shots_fired
-        # Release and re-press before 250 ms window ends (40+40 ms).
-        self.release(h)
-        out = self.press(h)
-        self.assertTrue(out.trigger_pulled)
-        self.assertEqual(out.shots_fired, base)
-        self.assertEqual(out.trigger_remaining_ms, FIRE_PULL_MS - 80)
-
-    def test_pull_ends_exactly_at_250ms(self):
+    def test_release_during_spinup_still_completes_one_latched_launch(self):
         h = self.armed_harness()
         self.press(h)
-        out = h.step(dt=200, fire=True)
-        self.assertTrue(out.trigger_pulled)
-        self.assertEqual(out.trigger_remaining_ms, 50)
-        out = h.step(dt=50, fire=True)
-        self.assertFalse(out.trigger_pulled)
+        self.release(h)  # operator taps FIRE; sequence stays latched
+        out = h.step(dt=LAUNCH_TOTAL_MS, fire=False)
+        self.assertEqual(out.launch_phase, "idle")
+        self.assertFalse(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.shots_fired, 1)
+
+    def test_press_during_launch_does_not_stack_or_extend(self):
+        h = self.armed_harness()
+        out = self.press(h)
+        start_ms = h.now
+        base = out.shots_fired
+        self.assertEqual(out.launch_phase, "spinup")
+        # Release and re-press while spin-up is still active.
+        self.release(h)
+        out = self.press(h)
+        self.assertEqual(out.launch_phase, "spinup")
+        self.assertEqual(out.shots_fired, base)
+        self.assertEqual(out.launch_remaining_ms, LAUNCH_TOTAL_MS - (h.now - start_ms))
+        # Original sequence finishes normally; re-press was ignored, not queued.
+        out = h.step(dt=LAUNCH_TOTAL_MS - (h.now - start_ms), fire=True)
+        self.assertEqual(out.launch_phase, "idle")
+        self.assertFalse(out.flywheel_on)
+        self.assertEqual(out.shots_fired, base + 1)
+        for _ in range(20):
+            out = h.step(dt=10, fire=True)
+            self.assertEqual(out.shots_fired, base + 1)
+            self.assertFalse(out.flywheel_on)
+        # Only a fresh debounced press after idle starts another launch.
+        self.release(h)
+        out = self.press(h)
+        self.assertEqual(out.launch_phase, "spinup")
 
     def test_debounce_ignores_short_glitch(self):
         h = self.armed_harness()
@@ -219,33 +286,89 @@ class FireTests(unittest.TestCase):
         h.fire = True
         h.now += 5
         h.model.receive_heartbeat(h.now)
-        self.assertFalse(
-            h.model.tick(h.now, arm_switch=True, fire_raw=True).trigger_pulled
-        )
+        out = h.model.tick(h.now, arm_switch=True, fire_raw=True)
+        self.assertEqual(out.launch_phase, "idle")
+        self.assertFalse(out.flywheel_on)
         h.fire = False
         h.now += 10
         h.model.receive_heartbeat(h.now)
         out = h.model.tick(h.now, arm_switch=True, fire_raw=False)
-        self.assertFalse(out.trigger_pulled)
+        self.assertEqual(out.launch_phase, "idle")
+        self.assertFalse(out.flywheel_on)
         self.assertEqual(out.shots_fired, base)
 
-    def test_fire_dropped_by_estop_and_heartbeat_loss(self):
+    def test_launch_aborted_by_estop_heartbeat_and_arm_loss_before_feed(self):
+        # E-stop during spin-up: motors/pusher off, no shot counted.
         h = self.armed_harness()
-        self.assertTrue(self.press(h).trigger_pulled)
+        self.assertTrue(self.press(h).flywheel_on)
+        out = h.step(dt=100, fire=True)
+        self.assertEqual(out.launch_phase, "spinup")
         out = h.step(dt=10, fire=True, estop=True)
-        self.assertFalse(out.trigger_pulled)
+        self.assertFalse(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.launch_phase, "idle")
+        self.assertEqual(out.shots_fired, 0)
         self.assertFalse(out.armed)
+        self.assertEqual(out.state, "ESTOP")
+
+        # Heartbeat loss during spin-up: abort, no shot counted.
         h2 = self.armed_harness()
-        self.assertTrue(self.press(h2).trigger_pulled)
+        self.press(h2)
         h2.hb = False
         out = h2.step(dt=HEARTBEAT_TIMEOUT_MS + 1, fire=True)
-        self.assertFalse(out.trigger_pulled)
+        self.assertFalse(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.launch_phase, "idle")
+        self.assertEqual(out.shots_fired, 0)
         self.assertFalse(out.armed)
 
-    def test_disarmed_fire_never_shoots(self):
+        # ARM loss during spin-up: abort, no shot counted.
+        h3 = self.armed_harness()
+        self.press(h3)
+        out = h3.step(dt=10, fire=True, arm=False)
+        self.assertFalse(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.launch_phase, "idle")
+        self.assertEqual(out.shots_fired, 0)
+        self.assertFalse(out.armed)
+
+    def test_estop_aborts_during_feed_and_during_coast(self):
+        # During feed the shot was already counted; cut pusher + motors anyway.
+        h = self.armed_harness()
+        self.press(h)
+        out = h.step(dt=FLYWHEEL_SPINUP_MS, fire=True)
+        self.assertEqual(out.launch_phase, "feed")
+        self.assertEqual(out.shots_fired, 1)
+        out = h.step(dt=10, fire=True, estop=True)
+        self.assertFalse(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.launch_phase, "idle")
+        self.assertEqual(out.shots_fired, 1)
+        self.assertEqual(out.state, "ESTOP")
+
+        # During coast, motors must cut immediately on heartbeat loss.
+        h2 = self.armed_harness()
+        self.press(h2)
+        out = h2.step(dt=FLYWHEEL_SPINUP_MS + FEED_PULSE_MS, fire=True)
+        self.assertEqual(out.launch_phase, "coast")
+        self.assertTrue(out.flywheel_on)
+        h2.hb = False
+        out = h2.step(dt=HEARTBEAT_TIMEOUT_MS + 1, fire=True)
+        self.assertFalse(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.launch_phase, "idle")
+        self.assertEqual(out.shots_fired, 1)
+
+    def test_disarmed_fire_never_launches(self):
         h = Harness()
         out = h.step(fire=True, arm=False)
-        self.assertFalse(out.trigger_pulled)
+        self.assertFalse(out.flywheel_on)
+        self.assertFalse(out.feed_active)
+        self.assertEqual(out.launch_phase, "idle")
+        self.assertEqual(out.shots_fired, 0)
+        h.step(dt=500, fire=True, arm=False)
+        out = h.step(dt=500, fire=True, arm=False)
+        self.assertFalse(out.flywheel_on)
         self.assertEqual(out.shots_fired, 0)
 
     def test_fire_held_through_arm_requires_release(self):
@@ -258,8 +381,9 @@ class FireTests(unittest.TestCase):
         out = h.model.tick(h.now + 5, arm_switch=True, fire_raw=True)
         self.assertTrue(out.armed)
         self.assertTrue(out.fire_release_required)
-        self.assertFalse(out.trigger_pulled)
-        # Release (debounced), then press (debounced) -> fires.
+        self.assertFalse(out.flywheel_on)
+        self.assertEqual(out.launch_phase, "idle")
+        # Release (debounced), then press (debounced) -> launches.
         h.now += 10
         h.model.receive_heartbeat(h.now)
         out = h.model.tick(h.now, arm_switch=True, fire_raw=False)
@@ -271,13 +395,18 @@ class FireTests(unittest.TestCase):
         h.now += 10
         h.model.receive_heartbeat(h.now)
         out = h.model.tick(h.now, arm_switch=True, fire_raw=True)
-        self.assertFalse(out.trigger_pulled)
+        self.assertFalse(out.flywheel_on)
         h.now += FIRE_DEBOUNCE_MS
         h.model.receive_heartbeat(h.now)
         out = h.model.tick(h.now, arm_switch=True, fire_raw=True)
-        self.assertTrue(out.trigger_pulled)
+        self.assertEqual(out.launch_phase, "spinup")
+        self.assertTrue(out.flywheel_on)
+        self.assertEqual(out.shots_fired, 0)
+        h.now += FLYWHEEL_SPINUP_MS
+        h.model.receive_heartbeat(h.now)
+        out = h.model.tick(h.now, arm_switch=True, fire_raw=True)
+        self.assertEqual(out.launch_phase, "feed")
         self.assertEqual(out.shots_fired, 1)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,25 +6,31 @@
 
 ## 1. Printer, materials and profiles
 
-- **Bed assumption:** 220 × 220 × 250 mm. All 24 exported STLs are normalized to bed XY centre,
+- **Bed assumption:** 220 × 220 × 250 mm. All 25 exported STLs are normalized to bed XY centre,
   min Z = 0, and were checked to fit this bed as single watertight solids.
 - **Materials:** white PLA+ for shell halves, wings, front apron and camera mount (display);
-  PETG for base drum, turntable, tilt yoke, cradle, stationary/walking legs, belly disc, bushings,
-  crank/link, optional hip shafts, rough rig/tray/pendant; TPU for walking foot pads (front feet
-  rubber grip; rear smooth skid may be PETG or TPU); optional stationary TPU pads.
+  PETG for base drum, turntable, tilt yoke, cradle, `launcher_mount`, stationary/walking legs,
+  belly disc, bushings, crank/link, optional hip shafts, rough rig/tray/pendant; TPU for walking
+  foot pads (front feet rubber grip; rear smooth skid may be PETG or TPU); optional stationary TPU
+  pads. Flywheels (Ø26 × 9 mm) are reference/purchased envelopes in CAD (BOM S22 allows verified
+  printed PETG/TPU or purchased wheels; no flywheel STL is supplied — model/verify balance and hub
+  fit before printing or spinning).
 - **Planning mass factors (not slicer):** shell/display 0.32 ≈ 2 walls/15% infill; structural
   PETG 0.48 ≈ 4 walls/30% infill; TPU 0.90. Use these target profiles so the estimate is
   comparable: PLA+ 0.2 mm layers, 0.4 mm nozzle, 2 perimeters for shell/display; PETG 0.2 mm,
   4 perimeters/30% gyroid or grid for structural parts; TPU 0.2 mm, 2–3 perimeters, 20–30%
   infill, slow speed, dry filament. If you change walls/infill, re-weigh parts and update balance.
-- **Targets:** stationary printed estimate **369.8 g**, walking **405.64 g** (both under 600 g
-  **by estimate only**); total stationary robot estimate 1031.4 g / walking 1405.25 g. A real
-  scale and the actual purchased blaster/servos/steel plate determine the true mass/COM.
+- **Targets:** stationary printed estimate **382.34 g** (PLA+ 78.25 g + PETG 304.09 g), walking
+  **418.19 g** (PLA+ 78.25 g + PETG 335.87 g + TPU 4.06 g) — both under 600 g **by estimate only**;
+  total stationary robot estimate 930.85 g / walking 1304.69 g including reference hardware
+  envelopes and the 200 g steel base plate. A real scale, the actual purchased motors/flywheels/
+  servos/steel plate and measured original parts determine true mass/COM; re-balance the cradle
+  and re-check the captive trim ballast after weighing.
 
 ## 2. Files and orientation notes
 
 Exports:
-- STL: `cad/export/stl/*.stl` (symlink to `cad/exports/stl`, 24 files; one per unique body;
+- STL: `cad/export/stl/*.stl` (symlink to `cad/exports/stl`, 25 files; one per unique body;
   quantities are not duplicated in filenames — print qty in file table below).
 - Per-part STEP: `cad/export/step/parts/*.step`; assemblies: `cad/export/step/ovis1_*.step`.
 - Gallery of actual CAD/STL renders: `docs/gallery/` (see `docs/GALLERY.md`).
@@ -41,7 +47,8 @@ Exports:
 | `foot_pad_stationary_optional` | TPU | 3 | Optional 2 mm pads; no supports. Leg already has integrated foot. |
 | `turntable` | PETG | 1 | Printed carrier ring/plate (Ø100, Z120–130 envelope) that surrounds the 80/55/8 lazy Susan between base deck and top plate; verify bearing fit; top plate print face-down if clean face desired, supports for skirt/hub as needed. |
 | `tilt_yoke` | PETG | 1 | Structural; 608ZZ pocket in left arm and right horn clearance; print with arms upright/appropriate orientation; supports likely on gussets/arms; check bearing press fit with coupon. |
-| `cradle` | PETG | 1 | Largest structural part (est. 103 g); thin walls/pocket/trigger bridge; print upright/oriented per preview with supports for bridge/pocket; verify trigger M2 holes, pivot holes, blaster fits. |
+| `cradle` | PETG | 1 | Largest structural part (est. 103.2 g); thin walls/pocket/feed bridge/launcher pilot holes/trim-ballast pocket; print upright/oriented per preview with supports for bridge/pocket; verify feed-servo M2 holes, launcher_mount M3 pilot holes at X±23.5/Y30,46, pivot holes, captive trim-ballast pocket and pivot clearance. |
+| `launcher_mount` | PETG | 1 | New twin-flywheel launcher bulkhead + guide (20.66 cm³, est. 12.6 g; bbox 61×63×72 mm). Bulkhead Y38–42 with two Ø21.2 mm motor bores and center dart slot; foot sits on cradle floor ±27.5 mm with 4× M3 holes/pilots at X±23.5/Y30,46; single-dart U-channel guide Y0–63 with inner rail ±6.8 mm, outer ±8.3 mm, floor Z197.5–198.5 mm. Print vertical/appropriately oriented with supports as needed; ream bores to fit actual motors, verify no sharp edges in dart path, and dry-fit motors/wheels before power. **Not a wheel guard.** |
 | `base_drum_walk` | PETG | 1 | Walking base: print with bosses/bridge oriented to avoid sag; supports needed under low bridge and overhanging hip bosses; bearing pockets and 8.2 mm shaft holes must be round/clear; ream carefully. |
 | `walking_leg` | PETG | 3 | Print with hub/beam supported as needed; 8.2 mm hub bore, M3 clamp hole, two M2 pad holes. **Do not print final legs before the rough rig passes.** |
 | `foot_pad_walking` | TPU | 3 | Front feet grip pads: print 2× TPU; rear can be smooth PETG/TPU skid. Two M2 holes + shallow grooves. |
@@ -59,7 +66,7 @@ Exports:
 1. Load the STL; confirm it imports as one solid; repair only if your slicer reports an error.
 2. Verify orientation and supports in preview; watch thin shell/wing walls (2–2.5 mm) and small holes
    (M2 clearance 2.4, M3 clearance 3.4/pilot 2.6, shaft 8.2, 608 pocket 22.15, guide hole 6.3,
-   crank bore 6.3). PETG holes tend to print undersize: ream/drill to fit, don't force bearings.
+   crank bore 6.3, launcher motor bores 21.2). PETG holes tend to print undersize: ream/drill to fit, don't force bearings. For `launcher_mount`, check both motor bores are round/concentric with the dart slot and that the U-channel floor/rails are smooth (snag-free for foam darts).
 3. Use brim/slow first layer for tall curved shell halves, wings and small bushings. Avoid supports
    inside tight bearing pockets where possible; face pockets upward when orientation allows.
 4. Record slicer-estimated mass and time for each part. Weigh completed parts and compare with
@@ -76,7 +83,8 @@ Exports:
   marks and fit are **UNRUN**.
 - Printed mass factors exclude purge/prime tower, supports/brim, failed prints and optional parts;
   actual filament use is unverified.
-- Seam joining, shell-to-turntable retention, pan-servo/electronics brackets, ballast retention,
-  wire channels/service loops and camera ribbon routing are **build-time details not fully
-  modelled in CAD**; see `docs/ASSEMBLY.md` and `docs/OPEN_ISSUES.md`.
+- Seam joining, shell-to-turntable retention, pan-servo/electronics brackets, ballast/trim-ballast
+  retention, wheel guard/containment, feed-pusher linkage, wire channels/service loops and camera
+  ribbon routing are **build-time details not fully modelled in CAD**; see `docs/ASSEMBLY.md` and
+  `docs/OPEN_ISSUES.md`. Flywheel balance/retention, motor fit and firing tests are **UNRUN**.
 - Support/overhang recommendations are generic; inspect every part in your slicer.
