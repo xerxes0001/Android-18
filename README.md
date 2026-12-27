@@ -1,4 +1,6 @@
-# OVIS-1 — compact sentry pod (stationary + Phase-2 walking CAD/source build)
+# Android-18 — compact sentry pod (OVIS-1 design; stationary + Phase-2 walking CAD/source build)
+
+**Repository:** `Android-18` (GitHub: `xerxes0001/Android-18`). **Engineering/design designation:** OVIS-1.
 
 **Start here:** OVIS-1 is an original compact exhibit sentry turret for YantraUtsav '27,
 inspired by the supplied reference photo of a white egg-shaped pod with twin vertical eye slits,
@@ -139,7 +141,7 @@ tools/render_lib.py       CPU renderer helper for gallery (no external assets)
 Run these from the repository root:
 
 ```bash
-cd ovis-sentry
+cd Android-18
 
 # 1) Host reference tests (stdlib only; passed 94 tests in 0.624 s on build host):
 PYTHONPATH=software python3 -m unittest discover -s software/tests -v
