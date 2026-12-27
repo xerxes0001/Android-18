@@ -1,0 +1,697 @@
+{
+  "parts": {
+    "feeder_090_base": {
+      "volume_cm3": 12.695,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          -44.4,
+          50.2
+        ],
+        "y": [
+          -39.0,
+          24.45
+        ],
+        "z": [
+          248.0,
+          255.2
+        ]
+      }
+    },
+    "feeder_091_outlet_spool": {
+      "volume_cm3": 0.353,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          36.2,
+          49.4
+        ],
+        "y": [
+          -11.35,
+          1.85
+        ],
+        "z": [
+          236.5,
+          248.0
+        ]
+      }
+    },
+    "feeder_092_gear_front": {
+      "volume_cm3": 0.562,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          -6.783,
+          6.783
+        ],
+        "y": [
+          8.05,
+          21.545
+        ],
+        "z": [
+          249.9,
+          260.6
+        ]
+      }
+    },
+    "feeder_092_gear_rear": {
+      "volume_cm3": 0.562,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          -6.783,
+          6.783
+        ],
+        "y": [
+          -31.045,
+          -17.55
+        ],
+        "z": [
+          249.9,
+          260.6
+        ]
+      }
+    },
+    "feeder_093_gear_front": {
+      "volume_cm3": 0.169,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          -4.8,
+          4.8
+        ],
+        "y": [
+          0.227,
+          9.473
+        ],
+        "z": [
+          250.6,
+          255.0
+        ]
+      }
+    },
+    "feeder_093_gear_rear": {
+      "volume_cm3": 0.169,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          -4.8,
+          4.8
+        ],
+        "y": [
+          -18.973,
+          -9.727
+        ],
+        "z": [
+          250.6,
+          255.0
+        ]
+      }
+    },
+    "feeder_094_drive_gear": {
+      "volume_cm3": 0.355,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          -6.286,
+          6.286
+        ],
+        "y": [
+          -11.15,
+          1.65
+        ],
+        "z": [
+          250.6,
+          256.4
+        ]
+      }
+    },
+    "feeder_095_guard_floor": {
+      "volume_cm3": 9.198,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          -44.4,
+          50.2
+        ],
+        "y": [
+          -39.0,
+          24.45
+        ],
+        "z": [
+          255.2,
+          265.3
+        ]
+      }
+    },
+    "feeder_096_magazine_wall": {
+      "volume_cm3": 3.951,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          -34.0,
+          34.0
+        ],
+        "y": [
+          -20.0,
+          10.5
+        ],
+        "z": [
+          256.5,
+          265.3
+        ]
+      }
+    },
+    "feeder_097_gasket_shim": {
+      "volume_cm3": 0.559,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          -44.4,
+          50.2
+        ],
+        "y": [
+          -30.4,
+          20.9
+        ],
+        "z": [
+          265.3,
+          265.5
+        ]
+      }
+    },
+    "feeder_098_lid_retainer": {
+      "volume_cm3": 0.822,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          -44.1,
+          43.9
+        ],
+        "y": [
+          -30.1,
+          20.6
+        ],
+        "z": [
+          264.35,
+          266.8
+        ]
+      }
+    },
+    "feeder_099_service_lid": {
+      "volume_cm3": 1.677,
+      "solids": 1,
+      "valid_brep": true,
+      "bbox_installed_mm": {
+        "x": [
+          -44.4,
+          50.2
+        ],
+        "y": [
+          -30.4,
+          20.9
+        ],
+        "z": [
+          265.5,
+          266.1
+        ]
+      }
+    }
+  },
+  "checks": {
+    "ball_diameter_mm": [
+      7.0,
+      8.0
+    ],
+    "gel_channel_width_mm": 8.9,
+    "gel_channel_height_mm": 8.8,
+    "star_od_mm": 7.8,
+    "outlet_bore_mm": 9.6,
+    "outlet_center_xy_mm": [
+      42.8,
+      -4.75
+    ],
+    "gear_module_mm": 0.8,
+    "gear_teeth": {
+      "092": 15,
+      "093": 10,
+      "094": 14
+    },
+    "gear_ratios_094_to_092": 0.9333,
+    "gear_phases_deg": {
+      "092_front": 6.0,
+      "092_rear": 18.0,
+      "093_front": 0.0,
+      "093_rear": 0.0,
+      "094": 90.0
+    },
+    "gear_centres_mm": {
+      "092_front": [
+        0.0,
+        14.85
+      ],
+      "092_rear": [
+        0.0,
+        -24.35
+      ],
+      "093_front": [
+        0.0,
+        4.85
+      ],
+      "093_rear": [
+        0.0,
+        -14.35
+      ],
+      "094": [
+        0.0,
+        -4.75
+      ]
+    },
+    "centre_distances_mm": {
+      "092_093": 10.0,
+      "093_094": 9.6
+    },
+    "bay_a_inner_mm": {
+      "w": 63.0,
+      "h": 25.5,
+      "r": 3.0,
+      "cy": -4.75
+    },
+    "outer_d_mm": {
+      "w": 88.8,
+      "h": 51.3,
+      "r": 15.9,
+      "cy": -4.75
+    },
+    "top_z_installed_mm": 266.8,
+    "print_orientation_notes": {
+      "feeder_091_outlet_spool": "flipped 180 deg about X; glue flange on bed",
+      "feeder_098_lid_retainer": "flipped 180 deg about X; ring top on bed, tabs up",
+      "others": "installed orientation, floor/gear bottom on bed"
+    },
+    "servo_ref_box_mm": {
+      "x": [
+        -11.4,
+        11.4
+      ],
+      "y": [
+        -10.85,
+        1.35
+      ],
+      "z": [
+        256.5,
+        279.0
+      ]
+    },
+    "shell_tilt_sweep_deg": [
+      -10.0,
+      -7.5,
+      -5.0,
+      -2.5,
+      0.0,
+      2.5,
+      5.0,
+      7.5,
+      10.0,
+      12.5,
+      15.0,
+      17.5,
+      20.0
+    ],
+    "shell_sample_points_part": 24822,
+    "shell_collision_points_total": 0,
+    "shell_min_part_radial_margin_mm": 0.568,
+    "shell_min_part_margin_at": {
+      "tilt_deg": 15.0,
+      "world_point": [
+        40.959,
+        -38.744,
+        258.599
+      ]
+    },
+    "shell_collision_points_servo_ref_total": 0,
+    "shell_min_servo_ref_margin_mm": 17.393,
+    "shell_sweep_by_tilt": [
+      {
+        "tilt_deg": -10.0,
+        "part_hits": 0,
+        "part_min_margin_mm": 8.259,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 31.876
+      },
+      {
+        "tilt_deg": -7.5,
+        "part_hits": 0,
+        "part_min_margin_mm": 8.46,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 33.925
+      },
+      {
+        "tilt_deg": -5.0,
+        "part_hits": 0,
+        "part_min_margin_mm": 8.528,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 35.765
+      },
+      {
+        "tilt_deg": -2.5,
+        "part_hits": 0,
+        "part_min_margin_mm": 8.453,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 35.296
+      },
+      {
+        "tilt_deg": 0.0,
+        "part_hits": 0,
+        "part_min_margin_mm": 8.229,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 33.448
+      },
+      {
+        "tilt_deg": 2.5,
+        "part_hits": 0,
+        "part_min_margin_mm": 8.383,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 31.378
+      },
+      {
+        "tilt_deg": 5.0,
+        "part_hits": 0,
+        "part_min_margin_mm": 6.966,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 29.219
+      },
+      {
+        "tilt_deg": 7.5,
+        "part_hits": 0,
+        "part_min_margin_mm": 5.1,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 27.051
+      },
+      {
+        "tilt_deg": 10.0,
+        "part_hits": 0,
+        "part_min_margin_mm": 3.329,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 24.926
+      },
+      {
+        "tilt_deg": 12.5,
+        "part_hits": 0,
+        "part_min_margin_mm": 1.615,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 22.878
+      },
+      {
+        "tilt_deg": 15.0,
+        "part_hits": 0,
+        "part_min_margin_mm": 0.568,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 20.93
+      },
+      {
+        "tilt_deg": 17.5,
+        "part_hits": 0,
+        "part_min_margin_mm": 1.512,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 19.097
+      },
+      {
+        "tilt_deg": 20.0,
+        "part_hits": 0,
+        "part_min_margin_mm": 0.978,
+        "servo_ref_hits": 0,
+        "servo_ref_min_margin_mm": 17.393
+      }
+    ],
+    "shell_brep_spot_check": {
+      "skipped": false,
+      "method": "OCC Shape.isInside against actual shell_halves() BRep",
+      "points_selected": 104,
+      "points_tested": 104,
+      "points_skipped_in_seam_gap": 0,
+      "material_hits": 0,
+      "min_analytic_margin_tested_mm": 0.568,
+      "hits": []
+    },
+    "reference_collisions": {
+      "camera_mount": {
+        "total_mm3": 0.0,
+        "by_part_mm3": {}
+      },
+      "cradle": {
+        "total_mm3": 0.0,
+        "by_part_mm3": {}
+      },
+      "servo_case_reference": {
+        "total_mm3": 0.0,
+        "by_part_mm3": {}
+      },
+      "servo_spline_reference": {
+        "total_mm3": 0.0,
+        "by_part_mm3": {}
+      },
+      "outlet_ball_core_reference": {
+        "total_mm3": 0.0,
+        "by_part_mm3": {}
+      }
+    },
+    "gear_pair_overlap_mm3": {
+      "feeder_092_gear_front__feeder_093_gear_front": 0,
+      "feeder_093_gear_front__feeder_094_drive_gear": 0,
+      "feeder_094_drive_gear__feeder_093_gear_rear": 0,
+      "feeder_093_gear_rear__feeder_092_gear_rear": 0
+    },
+    "fit_pair_overlap_mm3": {
+      "feeder_090_base__feeder_091_outlet_spool": 0,
+      "feeder_090_base__feeder_095_guard_floor": 0,
+      "feeder_091_outlet_spool__feeder_095_guard_floor": 0,
+      "feeder_095_guard_floor__feeder_096_magazine_wall": 0,
+      "feeder_096_magazine_wall__feeder_097_gasket_shim": 0,
+      "feeder_097_gasket_shim__feeder_099_service_lid": 0,
+      "feeder_099_service_lid__feeder_095_guard_floor": 0,
+      "feeder_098_lid_retainer__feeder_095_guard_floor": 0,
+      "feeder_098_lid_retainer__feeder_096_magazine_wall": 0,
+      "feeder_098_lid_retainer__feeder_097_gasket_shim": 0,
+      "feeder_098_lid_retainer__feeder_099_service_lid": 0,
+      "feeder_092_gear_front__feeder_095_guard_floor": 0,
+      "feeder_092_gear_rear__feeder_095_guard_floor": 0,
+      "feeder_094_drive_gear__feeder_095_guard_floor": 0,
+      "feeder_092_gear_front__feeder_090_base": 0,
+      "feeder_092_gear_rear__feeder_090_base": 0,
+      "feeder_093_gear_front__feeder_090_base": 0,
+      "feeder_093_gear_rear__feeder_090_base": 0,
+      "feeder_094_drive_gear__feeder_090_base": 0
+    },
+    "printed_pieces_total": 12,
+    "unique_designs": 10,
+    "total_printed_volume_cm3": 31.07
+  },
+  "meshes": {
+    "feeder_090_base": {
+      "file": "cad/exports/stl/feeder_090_base.stl",
+      "faces": 3268,
+      "vertices": 1626,
+      "watertight": true,
+      "volume_cm3": 12.695,
+      "extents_xyz_mm": [
+        94.6,
+        63.45,
+        7.2
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": 0.0,
+      "bed_contact_area_mm2": 4605.5,
+      "print_flipped_180_x": false
+    },
+    "feeder_091_outlet_spool": {
+      "file": "cad/exports/stl/feeder_091_outlet_spool.stl",
+      "faces": 2016,
+      "vertices": 1008,
+      "watertight": true,
+      "volume_cm3": 0.352,
+      "extents_xyz_mm": [
+        13.19,
+        13.2,
+        11.5
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": -0.0,
+      "bed_contact_area_mm2": 64.4,
+      "print_flipped_180_x": true
+    },
+    "feeder_092_gear_front": {
+      "file": "cad/exports/stl/feeder_092_gear_front.stl",
+      "faces": 1744,
+      "vertices": 874,
+      "watertight": true,
+      "volume_cm3": 0.562,
+      "extents_xyz_mm": [
+        13.57,
+        13.49,
+        10.7
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": 0.0,
+      "bed_contact_area_mm2": 79.2,
+      "print_flipped_180_x": false
+    },
+    "feeder_092_gear_rear": {
+      "file": "cad/exports/stl/feeder_092_gear_rear.stl",
+      "faces": 1744,
+      "vertices": 874,
+      "watertight": true,
+      "volume_cm3": 0.562,
+      "extents_xyz_mm": [
+        13.57,
+        13.49,
+        10.7
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": 0.0,
+      "bed_contact_area_mm2": 79.2,
+      "print_flipped_180_x": false
+    },
+    "feeder_093_gear_front": {
+      "file": "cad/exports/stl/feeder_093_gear_front.stl",
+      "faces": 932,
+      "vertices": 466,
+      "watertight": true,
+      "volume_cm3": 0.169,
+      "extents_xyz_mm": [
+        9.6,
+        9.25,
+        4.4
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": 0.0,
+      "bed_contact_area_mm2": 38.5,
+      "print_flipped_180_x": false
+    },
+    "feeder_093_gear_rear": {
+      "file": "cad/exports/stl/feeder_093_gear_rear.stl",
+      "faces": 932,
+      "vertices": 466,
+      "watertight": true,
+      "volume_cm3": 0.169,
+      "extents_xyz_mm": [
+        9.6,
+        9.25,
+        4.4
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": 0.0,
+      "bed_contact_area_mm2": 38.5,
+      "print_flipped_180_x": false
+    },
+    "feeder_094_drive_gear": {
+      "file": "cad/exports/stl/feeder_094_drive_gear.stl",
+      "faces": 1456,
+      "vertices": 728,
+      "watertight": true,
+      "volume_cm3": 0.355,
+      "extents_xyz_mm": [
+        12.57,
+        12.8,
+        5.8
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": 0.0,
+      "bed_contact_area_mm2": 72.8,
+      "print_flipped_180_x": false
+    },
+    "feeder_095_guard_floor": {
+      "file": "cad/exports/stl/feeder_095_guard_floor.stl",
+      "faces": 2644,
+      "vertices": 1308,
+      "watertight": true,
+      "volume_cm3": 9.198,
+      "extents_xyz_mm": [
+        94.6,
+        63.45,
+        10.1
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": 0.0,
+      "bed_contact_area_mm2": 4492.9,
+      "print_flipped_180_x": false
+    },
+    "feeder_096_magazine_wall": {
+      "file": "cad/exports/stl/feeder_096_magazine_wall.stl",
+      "faces": 352,
+      "vertices": 176,
+      "watertight": true,
+      "volume_cm3": 3.951,
+      "extents_xyz_mm": [
+        68.0,
+        30.5,
+        8.8
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": 0.0,
+      "bed_contact_area_mm2": 449.0,
+      "print_flipped_180_x": false
+    },
+    "feeder_097_gasket_shim": {
+      "file": "cad/exports/stl/feeder_097_gasket_shim.stl",
+      "faces": 528,
+      "vertices": 258,
+      "watertight": true,
+      "volume_cm3": 0.559,
+      "extents_xyz_mm": [
+        94.6,
+        51.3,
+        0.2
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": 0.0,
+      "bed_contact_area_mm2": 2795.0,
+      "print_flipped_180_x": false
+    },
+    "feeder_098_lid_retainer": {
+      "file": "cad/exports/stl/feeder_098_lid_retainer.stl",
+      "faces": 424,
+      "vertices": 212,
+      "watertight": true,
+      "volume_cm3": 0.822,
+      "extents_xyz_mm": [
+        88.0,
+        50.7,
+        2.45
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": 0.0,
+      "bed_contact_area_mm2": 1168.6,
+      "print_flipped_180_x": true
+    },
+    "feeder_099_service_lid": {
+      "file": "cad/exports/stl/feeder_099_service_lid.stl",
+      "faces": 528,
+      "vertices": 258,
+      "watertight": true,
+      "volume_cm3": 1.677,
+      "extents_xyz_mm": [
+        94.6,
+        51.3,
+        0.6
+      ],
+      "bed_fit_200mm": true,
+      "min_z_mm": 0.0,
+      "bed_contact_area_mm2": 2795.0,
+      "print_flipped_180_x": false
+    }
+  },
+  "failures": [],
+  "status": "PASS"
+}
